@@ -7,7 +7,12 @@ const el = (id) => document.getElementById(id);
 const url = new URL(location.href);
 let view;
 try {
-  view = createView(el('scene'));
+  view = createView(el('scene'), sticker => {
+    selected = pairs.findIndex(pair => pair.includes(stickers.indexOf(sticker)));
+    el('pair').value = String(selected);
+    render();
+    share();
+  });
   el('graphics').hidden = true;
 } catch {
   el('graphics').textContent =
@@ -55,7 +60,7 @@ function render() {
   el('model-note').textContent =
     mode === 'pairs'
       ? 'Read from the solved core outward. Gold joins the selected pair through its turn history.'
-      : 'The cyan loop follows the six original trefoil stickers. Gold marks your selected pair.';
+      : 'Tap a tile to follow its trefoil. Gold marks your pair and cyan lights every other tile the tube touches.';
   el('solo').disabled = mode !== 'pairs';
   el('intact').textContent = frame.intact + ' / 27';
   el('travel').textContent = (frame.travel + f * (next.travel - frame.travel)).toFixed(1) + ' widths';

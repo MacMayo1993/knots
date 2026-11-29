@@ -21,6 +21,8 @@ The history view assigns successive turns to expanding cubic shells. Sticker slo
 
 ### How the sticker routes work
 
+The sticker picker and the scramble replay light the physical sticker squares touched by the rendered trefoil tube. Gold identifies the chosen pair. Cyan includes both the other marked visits and incidental contacts near a tile edge or corner. The contact list in a replay uses each sticker’s solved label, so the same sticker can be followed through a turn.
+
 With cube half-width 1, sticker centers on the right face are `(1,u,v)` with each offset in `{−2/3, 0, 2/3}`. Cyclically permute coordinates to reach the other two positive faces, then negate all coordinates for the three opposites. The nine offset choices partition the 54 sticker centers into nine sets of six. There are 3 center pairs, 12 edge-sticker pairs and 12 corner-sticker pairs. These are spatial positions. A face turn can move the sticker occupying one end of a pair while its opposite stays in place.
 
 For each route, split every square face into four triangles from its center to its sides. Slide the shared center to the chosen sticker, fix the perimeter and map each triangle affinely. The new triangles still cover the face exactly once. Extend this transformation radially to every concentric cube and fix the origin. Sliding the centers continuously gives an ambient isotopy, so the deformed curve retains the original trefoil’s knot type and handedness. The middle offset leaves every point fixed.
