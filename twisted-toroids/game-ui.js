@@ -295,6 +295,7 @@
         '<button type="button" class="gm-tile" id="gmTrophies"><span aria-hidden="true">🏆</span>Trophies</button>' +
         '<button type="button" class="gm-tile" id="gmStyle"><span aria-hidden="true">🎨</span>Style</button>' +
         '<button type="button" class="gm-tile" id="gmLearn"><span aria-hidden="true">📖</span>How it works</button></div>' +
+        '<a class="gm-row" href="../index.html#chapters"><span class="gm-ico" aria-hidden="true">◎</span><span>Topology Atlas</span><span aria-hidden="true">↗</span></a>' +
         '<a class="gm-row" id="gmQuotient" href="quotient.html"><span class="gm-ico" aria-hidden="true">◇</span><span>Quotient Space</span><span aria-hidden="true">↗</span></a>' +
         '<a class="gm-row sailor-book-link" href="sailor.html"><span class="gm-ico" aria-hidden="true">⚓</span><span>Sailor’s Knot Book</span><span aria-hidden="true">↗</span></a>' +
         (fsOK() ? '<button type="button" class="gm-row" id="gmFull"><span class="gm-ico" aria-hidden="true">⛶</span><span>' + (doc.fullscreenElement ? 'Leave full screen' : 'Full screen') + '</span></button>' : '') +
@@ -356,6 +357,7 @@
         '<div class="ts-actions"><button type="button" class="game-btn game-btn-go ts-play" id="tsPlay">' + ICON.play + '<span>' + (started ? 'Continue' : 'Play') + '</span></button>' +
         '<div class="ts-row"><button type="button" class="game-btn game-btn-alt" id="tsQuests"><span aria-hidden="true">🎯</span><span>Quests</span></button>' +
         '<button type="button" class="game-btn game-btn-alt" id="tsBraid"><span aria-hidden="true">🧶</span><span>Braid lab</span></button></div></div>' +
+        '<a class="ts-book-link" href="../index.html#chapters">◎ Course hub <span aria-hidden="true">↗</span></a>' +
         '<a class="ts-book-link" id="tsQuotient" href="quotient.html">◇ Quotient Space <span aria-hidden="true">↗</span></a>' +
         '<a class="ts-book-link" href="sailor.html">⚓ Sailor’s Knot Book <span aria-hidden="true">↗</span></a>' +
         '<div class="ts-toggles"><button type="button" class="ts-toggle" id="tsSound" aria-pressed="' + state.settings.sound + '">' + (state.settings.sound ? '🔊' : '🔈') + ' Sound</button>' +
