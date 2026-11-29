@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f5ef" />
+    <meta
+      name="description"
+      content="Morph a coffee mug into a donut. Pick two shapes, watch one become the other, and check every frame for cuts and glue."
+    />
+    <title>Homeomorphism Generator · Twisted Toroids</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png" />
+    <link rel="stylesheet" href="homeomorph.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+    </script>
+    <script type="module" src="homeomorph.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#lab">Skip to the morph</a>
+    <header class="mast">
+      <a class="back" href="index.html"><span aria-hidden="true">←</span> Twisted Toroids</a>
+      <button id="generate" class="primary">
+        <span aria-hidden="true">⚄</span> Generate<span class="long"> a homeomorphism</span>
+      </button>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Homeomorphism Generator<span>.</span></h1>
+        <p>
+          A topologist can’t tell a coffee mug from a donut. Pick two shapes and watch one become the other by
+          stretching and bending alone — no cutting, no gluing.
+        </p>
+      </div>
+      <div class="lab" id="lab">
+        <section class="panel viewer" aria-label="Morph">
+          <div class="stage" id="stage">
+            <canvas id="view" aria-label="The morphing shape. Drag to turn it."></canvas>
+            <p id="fallback" hidden>
+              This browser can’t draw 3D here, but every frame is still checked below.
+            </p>
+            <div class="caption">
+              <strong id="title">Coffee mug → Donut</strong><span id="live" aria-live="off"></span>
+            </div>
+          </div>
+          <div class="controls">
+            <div class="scrub">
+              <button id="play" aria-label="Play the morph" title="Play or pause">▷</button>
+              <div class="track">
+                <div class="timeline" id="timeline" aria-hidden="true"><i id="playhead"></i></div>
+                <input id="morph" type="range" min="0" max="1000" value="0" aria-label="Morph progress" />
+              </div>
+              <output id="percent" for="morph">0%</output>
+            </div>
+            <div class="stops" aria-hidden="true">
+              <span id="fromStop"></span><span id="toStop"></span><span id="midStop"></span>
+            </div>
+          </div>
+        </section>
+        <aside class="panel side">
+          <div class="pick">
+            <label for="from">From</label
+            ><select id="from"></select>
+            <button id="swap" class="icon-btn" aria-label="Swap the two shapes" title="Swap">⇅</button>
+            <label for="to">To</label
+            ><select id="to"></select>
+          </div>
+          <div class="verdict" id="verdict" data-state="checking" aria-live="polite">
+            <span class="mark" id="mark" aria-hidden="true">…</span>
+            <div><strong id="verdictTitle">Checking</strong><span id="verdictText"></span></div>
+          </div>
+          <ol class="recipe" id="recipe"></ol>
+          <table class="invariants">
+            <caption class="sr">
+              Counts at the start, now and at the end
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col">Start</th>
+                <th scope="col">Now</th>
+                <th scope="col">End</th>
+              </tr>
+            </thead>
+            <tbody id="counts"></tbody>
+          </table>
+          <details class="about">
+            <summary>How is it checked?</summary>
+            <p>
+              Each frame is a solid sampled on a 72³ grid, and the surface you see is drawn from exactly those
+              samples. The checker counts the solid’s pieces, its holes (handles you could thread a string
+              through) and its hollows (sealed bubbles). Stretching and bending never change those three
+              numbers; a cut or a glue does.
+            </p>
+            <p>
+              Each shape first relaxes into the standard model with its number of holes — a ball, a donut, a
+              double or a triple donut — and the second shape grows out of the same model. Shapes with the
+              same number of holes share a model, so the morph never needs to cut or glue anything.
+            </p>
+            <p>The strip under the picture shows all 81 checked frames; red frames don’t match the start.</p>
+          </details>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>
