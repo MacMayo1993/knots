@@ -9,7 +9,7 @@ import {
   shellRadius,
   coreArc,
   samplesPerTurn,
-  routePoint,
+  sampleRoute,
   projectedCrossings,
 } from './scramble-math.mjs';
 
@@ -249,12 +249,10 @@ export function createView(host) {
       }
     }
     if (knot) knot.visible = mode === 'trefoil';
-    if (mode === 'trefoil' && knotKey !== String(t)) {
+    const routeKey = t + '/' + playing;
+    if (mode === 'trefoil' && knotKey !== routeKey) {
       const offset = stickers[pair[0]].offset;
-      const count = Math.min(6144, 384 + Math.ceil(t) * 192);
-      const points = Array.from({ length: count + 1 }, (_, k) =>
-        routePoint((2 * Math.PI * k) / count, offset, clock, t),
-      );
+      const points = sampleRoute(offset, clock, t, playing);
       knotPoints = points;
       if (knot) {
         knot.geometry.dispose();
@@ -263,7 +261,7 @@ export function createView(host) {
         knot = new THREE.Mesh(tube(points, 0.01), routeMat);
         scene.add(knot);
       }
-      knotKey = String(t);
+      knotKey = routeKey;
     }
     draw();
     scheduleCount();

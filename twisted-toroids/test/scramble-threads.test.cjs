@@ -125,3 +125,29 @@ test('projection counts transverse self-crossings independently of segment direc
     0,
   );
 });
+
+test('paused trefoil projection resolves tight bends in the four-turn example', async () => {
+  const m = await api,
+    { byId } = await tiles;
+  const { PerspectiveCamera, Vector3 } = await import('../vendor/three/three.module.js');
+  const camera = new PerspectiveCamera(38, 1, 0.1, 60);
+  camera.position.set(3.6, 2.65, 4);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const t = m.makeTimeline(m.parseMoves("R U R' U'")),
+    offset = byId.get('F3').offset;
+  const count = (points) =>
+    m.projectedCrossings(
+      points.map((p) => {
+        const { x, y } = new Vector3(...p).project(camera);
+        return [x, y];
+      }),
+      true,
+    );
+  const fine = Array.from({ length: 9217 }, (_, i) => m.routePoint((2 * Math.PI * i) / 9216, offset, t, 4));
+  const sampled = m.sampleRoute(offset, t, 4, false);
+  assert(near(sampled[0], sampled.at(-1)));
+  assert.equal(count(sampled), count(fine));
+  assert.equal(count(sampled), 49);
+  assert.equal(count(m.sampleRoute(offset, t, 0, false)), 8);
+});

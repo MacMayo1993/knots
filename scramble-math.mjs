@@ -170,6 +170,32 @@ export function routePoint(angle, offset, timeline, cursor) {
   return q.map((x) => x * r);
 }
 
+// Refine the paused diagram in regions where a turn bends a strand sharply.
+// The initial multiple of twelve includes all six marked sticker visits.
+export function sampleRoute(offset, timeline, cursor, playing) {
+  const count = 192 + 24 * Math.min(16, Math.ceil(cursor));
+  const at = (angle) => routePoint(angle, offset, timeline, cursor);
+  const points = [at(0)];
+  function append(a, p, b, q, depth) {
+    if (depth < (playing ? 2 : 5)) {
+      const mid = (a + b) / 2,
+        r = at(mid);
+      if (r.some((x, i) => Math.abs(x - (p[i] + q[i]) / 2) > (playing ? 0.003 : 0.0005))) {
+        append(a, p, mid, r, depth + 1);
+        append(mid, r, b, q, depth + 1);
+        return;
+      }
+    }
+    points.push(q);
+  }
+  for (let i = 0; i < count; i++) {
+    const a = (2 * Math.PI * i) / count,
+      b = (2 * Math.PI * (i + 1)) / count;
+    append(a, points.at(-1), b, at(b), 0);
+  }
+  return points;
+}
+
 // Count transverse intersections in the current polygonal projection. Neighbors,
 // tangencies, overlaps, and intersections exactly at sampled vertices are omitted.
 export function projectedCrossings(points, closed) {
