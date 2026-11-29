@@ -86,19 +86,13 @@ body {
   margin: 44px 0 52px;
 }
 .eyebrow,
-.unit-label,
-.ordinal,
-.plate-label span,
-.section-heading > span,
 .formula,
 output,
 .view figcaption small,
 .smallcode {
   font: 12px/1.5 var(--mono);
 }
-.eyebrow,
-.unit-label,
-.plate-label span {
+.eyebrow {
   letter-spacing: 0.09em;
   text-transform: uppercase;
   font-size: 11px;
@@ -157,12 +151,6 @@ button {
   position: absolute;
   left: 22px;
   bottom: 18px;
-  display: grid;
-}
-.plate-label span {
-  color: #b9c8c6;
-}
-.plate-label b {
   font: 23px var(--serif);
 }
 .plate-arrow {
@@ -182,49 +170,46 @@ button {
   margin: 0;
   letter-spacing: -0.05em;
 }
-.section-heading > span,
-.unit-label,
-.ordinal,
 .formula {
   color: var(--gray);
 }
-.unit {
+.catalog {
   display: grid;
-  grid-template-columns: 88px minmax(150px, 0.83fr) minmax(290px, 1.3fr);
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 36px;
+}
+.topic {
+  position: relative;
+  padding: 18px 8px;
   border-bottom: 1px solid var(--border);
-  padding: 19px 0;
 }
-.unit-label {
-  padding-top: 5px;
-}
-.unit h3 {
-  font: 23px/1.25 var(--serif);
+.topic h3 {
   margin: 0;
+  font: 24px/1.25 var(--serif);
 }
 .chapter-link {
   display: flex;
-  gap: 14px;
   align-items: baseline;
-  padding: 3px 5px 6px;
+  justify-content: space-between;
+  gap: 12px;
 }
-.chapter-link:hover,
-.chapter-link:focus-visible {
+.chapter-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.topic:hover,
+.topic:focus-within {
   background: #e9eae1;
 }
-.chapter-link strong,
-.chapter-link small {
-  display: block;
-}
-.chapter-link strong {
-  font-size: 15px;
-}
-.chapter-link small {
+.topic p {
+  margin: 4px 0 0;
   color: var(--gray);
+  font-size: 14px;
 }
 .go {
-  margin-left: auto;
   color: var(--accent);
+  font: 17px var(--sans);
 }
 #theorems {
   margin: 48px 0;
@@ -475,15 +460,11 @@ input[type='checkbox'] {
   .hero-copy .lede {
     margin: 7px 0;
   }
-  .unit {
-    grid-template-columns: 52px 1fr;
-    gap: 5px 9px;
+  .catalog {
+    grid-template-columns: 1fr;
   }
-  .unit > div:last-child {
-    grid-column: 2;
-  }
-  .unit h3 {
-    font-size: 21px;
+  .topic h3 {
+    font-size: 22px;
   }
   .cards {
     grid-template-columns: 1fr;
