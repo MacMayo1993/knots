@@ -220,3 +220,64 @@ test('Boy immersion glues antipodal boundary points, including the limiting trip
   const triple = chart.at(0, 0, radius, 1);
   assert.ok(Math.hypot(triple[0], triple[1] - 1.05, triple[2]) < 1e-7);
 });
+test('fold paths bend the sheet without passing it through itself', async () => {
+  const Q = await moduleReady,
+    { foldChart, sampleMesh } = await import('../quotient-fold.js');
+  const sub = (a, b) => a.map((x, i) => x - b[i]),
+    dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // Möller–Trumbore: does the open segment pq cross triangle abc?
+  function pierces(p, q, a, b, c) {
+    const e1 = sub(b, a),
+      e2 = sub(c, a),
+      d = sub(q, p),
+      h = cross(d, e2),
+      det = dot(e1, h);
+    if (Math.abs(det) < 1e-12) return false;
+    const s = sub(p, a),
+      u = dot(s, h) / det,
+      k = cross(s, e1),
+      v = dot(d, k) / det,
+      t = dot(e2, k) / det;
+    return u >= 0 && v >= 0 && u + v <= 1 && t > 1e-9 && t < 1 - 1e-9;
+  }
+  function crossings(chart, g, amount) {
+    const P = g.samples.map((p) => chart.at(...p, amount)),
+      tris = [];
+    for (let k = 0; k < g.indices.length; k += 3) tris.push(g.indices.slice(k, k + 3));
+    const box = tris.map((t) =>
+      [0, 1, 2].map((d) => t.map((v) => P[v][d])).map((x) => [Math.min(...x), Math.max(...x)])
+    );
+    let n = 0;
+    for (let i = 0; i < tris.length; i++)
+      for (let j = i + 1; j < tris.length; j++) {
+        if (box[i].some(([lo, hi], d) => hi < box[j][d][0] || box[j][d][1] < lo)) continue;
+        if (tris[i].some((v) => tris[j].includes(v))) continue;
+        const A = tris[i].map((v) => P[v]),
+          B = tris[j].map((v) => P[v]);
+        for (let e = 0; e < 3; e++)
+          if (pierces(A[e], A[(e + 1) % 3], ...B) || pierces(B[e], B[(e + 1) % 3], ...A)) {
+            n++;
+            break;
+          }
+      }
+    return n;
+  }
+  // The Klein bottle's figure-eight crossing may only appear as its last seam closes.
+  for (const [w, last] of [
+    ['a.A.', 1],
+    ['a.a.', 1],
+    ['abAB', 1],
+    ['abcABC', 1],
+    ['aAbB', 1],
+    ['abaB', 0.9]
+  ]) {
+    const poly = Q.fromWord(w),
+      chart = foldChart(poly),
+      g = sampleMesh(poly, 8, 6);
+    for (let k = 1; k <= 10; k++) {
+      const amount = (k / 10) * last;
+      if (amount < 1) assert.equal(crossings(chart, g, amount), 0, w + ' at ' + amount);
+    }
+  }
+});

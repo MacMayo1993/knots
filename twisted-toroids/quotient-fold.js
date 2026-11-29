@@ -7,6 +7,89 @@ const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const smooth = (t) => t * t * (3 - 2 * t);
 const sub = (a, b) => a.map((x, i) => x - b[i]);
 const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+// Rodrigues rotation about a unit axis.
+function rotate(v, k, angle) {
+  if (!angle) return v;
+  const c = Math.cos(angle),
+    s = Math.sin(angle),
+    kv = cross3(k, v),
+    d = dot(k, v) * (1 - c);
+  return [0, 1, 2].map((i) => v[i] * c + kv[i] * s + k[i] * d);
+}
+// Axis and angle of the rotation whose rows are the orthonormal vectors e.
+function axisAngle(e) {
+  const trace = e[0][0] + e[1][1] + e[2][2],
+    angle = Math.acos(Math.min(1, Math.max(-1, (trace - 1) / 2)));
+  if (angle < 1e-9) return [[0, 0, 1], 0];
+  let k = [e[2][1] - e[1][2], e[0][2] - e[2][0], e[1][0] - e[0][1]];
+  if (Math.hypot(...k) < 1e-6) {
+    // A half turn: the axis is the column of (R + I) / 2 with largest norm.
+    const m = [0, 1, 2].map((j) => [0, 1, 2].map((i) => (e[i][j] + (i === j ? 1 : 0)) / 2));
+    k = m.reduce((a, b) => (Math.hypot(...b) > Math.hypot(...a) ? b : a));
+  }
+  const len = Math.hypot(...k);
+  return [k.map((x) => x / len), angle];
+}
+
+// Fold a sheet by growing the target surface out from the centre of the
+// polygon. At stage s the sheet is the centred subpolygon of relative size s,
+// mapped by `end` and magnified by 1/s. That is a similarity image of an
+// embedded patch, so the paper bends with steadily increasing curvature and
+// never passes through itself; only the final seams and any crossing the
+// target immersion needs appear, and only once the patch reaches them. Near
+// s = 0 the patch is its tangent plane, which a rotation and a positive
+// stretch carry onto the flat polygon; both unwind while the patch grows.
+function growFold(end, flat, n) {
+  const c = end(0, 0, 0);
+  const patch = (i, t, r, s) => end(i, t, s * r).map((v, k) => (v - c[k]) / s);
+  // Least-squares tangent map M with patch ≈ M · flat for a tiny patch.
+  const A = [0, 0, 0],
+    B = [
+      [0, 0],
+      [0, 0],
+      [0, 0]
+    ];
+  for (let i = 0; i < n; i++)
+    for (const t of [0, 0.5])
+      for (const r of [0.5, 1]) {
+        const [x, y] = flat(i, t, r),
+          d = patch(i, t, r, 1e-5);
+        A[0] += x * x;
+        A[1] += x * y;
+        A[2] += y * y;
+        for (let k = 0; k < 3; k++) {
+          B[k][0] += d[k] * x;
+          B[k][1] += d[k] * y;
+        }
+      }
+  const det = A[0] * A[2] - A[1] * A[1];
+  const M = B.map(([p, q]) => [(p * A[2] - q * A[1]) / det, (q * A[0] - p * A[1]) / det]);
+  // Polar decomposition M = U S, S = sqrt(MᵀM): U has orthonormal columns.
+  const col = (j) => M.map((row) => row[j]);
+  const g = [dot(col(0), col(0)), dot(col(0), col(1)), dot(col(1), col(1))],
+    root = Math.sqrt(g[0] * g[2] - g[1] * g[1]),
+    norm = Math.sqrt(g[0] + g[2] + 2 * root);
+  const S = [(g[0] + root) / norm, g[1] / norm, (g[2] + root) / norm],
+    detS = S[0] * S[2] - S[1] * S[1];
+  const u1 = col(0).map((v, k) => (v * S[2] - col(1)[k] * S[1]) / detS),
+    u2 = col(1).map((v, k) => (v * S[0] - col(0)[k] * S[1]) / detS);
+  // The rows of `frame` carry the tangent plane onto the plane of the sheet.
+  const frame = [u1, u2, cross3(u1, u2)],
+    [axis, angle] = axisAngle(frame),
+    scale = 2 / (S[0] + S[2]);
+  return (i, t, r, u) => {
+    const s = Math.max(u, 1e-6),
+      d = patch(i, t, r, s),
+      size = scale + (1 - scale) * s,
+      // The frame is a rotation by `angle`; undo a fraction 1 - s of it.
+      aligned = rotate(rotate(d, axis, angle), axis, -s * angle),
+      grown = aligned.map((v, k) => size * v + s * c[k]);
+    return mix(flat(i, t, r), grown, smooth(Math.min(1, u / 0.25)));
+  };
+}
 
 function diamond(a) {
   const p = [
@@ -156,9 +239,10 @@ export function foldChart(poly, projectiveModel = 'crosscap') {
     cylinderStage = (i, t, r, bend) => torus(...uv(i, t, r), bend);
     end = (i, t, r) => cylinderStage(i, t, r, 1);
   } else if (s.name === 'Klein bottle' && n === 4 && gap === 2) {
+    // No tube stage: a straight figure-eight tube already crosses itself.
+    // Growing the whole chart keeps the sheet embedded until both seams close.
     const start = s.partner.findIndex((j, i) => j !== null && !reverseEdge(i));
-    cylinderStage = (i, t, r, bend) => klein(...rectangle(i, t, r, start, 2), bend);
-    end = (i, t, r) => cylinderStage(i, t, r, 1);
+    end = (i, t, r) => klein(...rectangle(i, t, r, start, 2));
   } else if (s.name === 'Klein bottle' && n === 4) {
     // Two adjacent equal-sign pairs. Cut the square into triangles and map
     // their three corners onto the alternating Klein chart, using the surviving
@@ -210,6 +294,11 @@ export function foldChart(poly, projectiveModel = 'crosscap') {
     schematic = true;
     label = high ? 'Seam portals' : s.name + ' · welded cell diagram';
   }
+  // Schematic cones and flat portal sheets keep the straight blend; every
+  // geometric model grows, rolling into a straight tube first when there is one.
+  const grow = schematic
+    ? null
+    : growFold(cylinderStage ? (i, t, r) => cylinderStage(i, t, r, 0) : end, flat, n);
   const doubleCurve =
     s.name === 'Klein bottle' && !schematic
       ? (t) => [1.24 * Math.cos(tau * t), 0, 1.24 * Math.sin(tau * t)]
@@ -224,11 +313,12 @@ export function foldChart(poly, projectiveModel = 'crosscap') {
     at(i, t, r, amount) {
       const a = flat(i, t, r);
       if (amount === 0) return a;
+      if (!grow) return mix(a, end(i, t, r), smooth(amount));
       if (cylinderStage) {
-        if (amount < 0.5) return mix(a, cylinderStage(i, t, r, 0), smooth(amount * 2));
+        if (amount < 0.5) return grow(i, t, r, smooth(amount * 2));
         return cylinderStage(i, t, r, smooth(2 * amount - 1));
       }
-      return mix(a, end(i, t, r), smooth(amount));
+      return grow(i, t, r, smooth(amount));
     }
   };
 }
