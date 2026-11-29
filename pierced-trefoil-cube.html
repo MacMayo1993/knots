@@ -48,6 +48,7 @@
       z-index: 10;
     }
 
+    .hud { max-height: calc(100dvh - 90px); overflow-y: auto; }
     .hud h1 {
       font-size: 14px;
       letter-spacing: 0.04em;
@@ -194,6 +195,13 @@
       .hud.open #panel-controls { display: block; overflow-y: auto; max-height: 46dvh; margin-top: 10px; }
       .legend { left: 8px; bottom: 8px; right: 8px; width: fit-content; gap: 4px 8px; padding: 6px 8px; pointer-events: none; }
     }
+    [hidden] { display: none !important; }
+    #btn-stickers { grid-column: 1 / -1; }
+    #sticker-tools { font-size: 13px; }
+    #sticker-tools select { background: #172232; color: var(--text); border: 1px solid var(--border); padding: 6px; border-radius: 4px; font: inherit; }
+    #sticker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0; }
+    #sticker-grid button[aria-pressed="true"] { border-color: #ffcb58; color: #ffde90; }
+    #pair-readout { color: #ffde90; }
   </style>
 </head>
 <body>
@@ -205,13 +213,21 @@
     <p id="render-status" role="status">This 3D visualization requires JavaScript and WebGL 2.</p>
     <button id="toggle-controls" aria-expanded="false" aria-controls="panel-controls">Controls</button>
     <div id="panel-controls">
-      <p class="sub">
+      <p class="sub" id="mode-description">
         Follow a (3,2) trefoil through the cube’s six face centers. Change the minor radius and the knot still passes through all six.
       </p>
 
       <div class="btn-group">
         <button id="btn-trefoil" class="active" aria-pressed="true">T(3,2) Trefoil</button>
         <button id="btn-equators" aria-pressed="false">Three intersecting equators</button>
+        <button id="btn-stickers" aria-pressed="false">3×3 antipodal sticker pairs</button>
+      </div>
+
+      <div id="sticker-tools" class="section" hidden>
+        <label for="sticker-face">Face</label>
+        <select id="sticker-face"></select>
+        <div id="sticker-grid" role="group" aria-label="Sticker positions viewed from outside the face"></div>
+        <output id="pair-readout" aria-live="polite"></output>
       </div>
 
       <div class="section">
@@ -260,11 +276,13 @@
     </div>
   </aside>
 
-  <div class="legend">
+  <div class="legend" id="original-legend">
     <span class="swatch"><i class="dot" style="background:#ef4444"></i>+X Red / -X Orange</span>
     <span class="swatch"><i class="dot" style="background:#22c55e"></i>+Y Green / -Y Blue</span>
     <span class="swatch"><i class="dot" style="background:#f8fafc"></i>+Z White / -Z Yellow</span>
   </div>
+
+  <div class="legend" id="sticker-legend" hidden></div>
 
   <script type="importmap">
     {
@@ -278,6 +296,9 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    import { byId, majorRadius, torusPoint, trefoilPoint, warpPoint } from './trefoil-stickers.mjs';
+    import { makeStickerView } from './trefoil-sticker-view.mjs';
 
     const status = document.getElementById('render-status');
     const canvas = document.createElement('canvas');
@@ -322,25 +343,13 @@
       rimLight.position.set(-6, -4, -5);
       scene.add(rimLight);
 
-      // Orthonormal frame aligned to the (1,1,1) space diagonal
-      const a = 1.0; // Cube half-size
-      const wAxis = new THREE.Vector3(1, 1, 1).normalize();
-      const uAxis = new THREE.Vector3(2, -1, -1).normalize();
-      const vAxis = new THREE.Vector3().crossVectors(wAxis, uAxis).normalize();
-
-      const R_CYL_TARGET = a * Math.sqrt(2 / 3);
-      const R_Z = a * Math.sqrt(2 / 3);
-
-      function trefoilPoint(t, minorR) {
-        const majorR = R_CYL_TARGET - minorR / Math.SQRT2;
-        const phi = 2 * t;
-        const alpha = Math.PI / 4 - 3 * t;
-        const rc = majorR + minorR * Math.cos(alpha);
-        const zc = R_Z * Math.sin(alpha);
-        return new THREE.Vector3()
-          .addScaledVector(uAxis, rc * Math.cos(phi))
-          .addScaledVector(vAxis, rc * Math.sin(phi))
-          .addScaledVector(wAxis, zc);
+      const a = 1; // Cube half-size.
+      const initialURL = new URL(location.href);
+      let mode = 'trefoil';
+      let sticker = byId.get(initialURL.searchParams.get('tile')) || byId.get('F3');
+      const centerOffset = [0, 0];
+      function activeOffset() {
+        return mode === 'stickers' ? sticker.offset : centerOffset;
       }
 
       class PiercedTrefoilCurve extends THREE.Curve {
@@ -349,8 +358,7 @@
           this.minorR = minorR;
         }
         getPoint(u, optionalTarget = new THREE.Vector3()) {
-          const pt = trefoilPoint(u * Math.PI * 2, this.minorR);
-          return optionalTarget.copy(pt);
+          return optionalTarget.fromArray(warpPoint(trefoilPoint(u * Math.PI * 2, this.minorR), activeOffset()));
         }
       }
 
@@ -391,6 +399,8 @@
       const ringGeo = new THREE.RingGeometry(0.11, 0.28, 32);
       const pinGeo = new THREE.SphereGeometry(0.042, 16, 16);
 
+      const portals = new THREE.Group();
+      cubeGroup.add(portals);
       faces.forEach((f) => {
         const n = new THREE.Vector3(...f.normal);
         const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
@@ -408,7 +418,7 @@
         );
         tile.position.set(...f.pos).addScaledVector(n, 0.002);
         tile.quaternion.copy(q);
-        cubeGroup.add(tile);
+        portals.add(tile);
 
         // Exact center piercing marker
         const pin = new THREE.Mesh(
@@ -420,7 +430,7 @@
           })
         );
         pin.position.set(...f.pos);
-        cubeGroup.add(pin);
+        portals.add(pin);
       });
 
       // 2. Antipodal Axes + (1,1,1) Diagonal
@@ -462,23 +472,14 @@
       });
 
       function buildEllipticalTorusGeometry(minorR, segU = 96, segV = 48) {
-        const majorR = R_CYL_TARGET - minorR / Math.SQRT2;
         const positions = [];
         const indices = [];
 
         for (let i = 0; i <= segU; i++) {
           const phi = (i / segU) * Math.PI * 2;
-          const cosPhi = Math.cos(phi);
-          const sinPhi = Math.sin(phi);
           for (let j = 0; j <= segV; j++) {
             const alpha = (j / segV) * Math.PI * 2;
-            const rc = majorR + minorR * Math.cos(alpha);
-            const zc = R_Z * Math.sin(alpha);
-            const p = new THREE.Vector3()
-              .addScaledVector(uAxis, rc * cosPhi)
-              .addScaledVector(vAxis, rc * sinPhi)
-              .addScaledVector(wAxis, zc);
-            positions.push(p.x, p.y, p.z);
+            positions.push(...warpPoint(torusPoint(phi, alpha, minorR), activeOffset()));
           }
         }
 
@@ -501,9 +502,8 @@
 
       function rebuildTrefoil(minorR) {
         currentMinorR = minorR;
-        const majorR = R_CYL_TARGET - minorR / Math.SQRT2;
         document.getElementById('r-val').textContent = minorR.toFixed(2);
-        document.getElementById('R-val').textContent = majorR.toFixed(2);
+        document.getElementById('R-val').textContent = majorRadius(minorR).toFixed(2);
 
         if (trefoilMesh) {
           trefoilGroup.remove(trefoilMesh);
@@ -521,8 +521,6 @@
         torusMesh = new THREE.Mesh(buildEllipticalTorusGeometry(minorR), torusMat);
         torusGroup.add(torusMesh);
       }
-
-      rebuildTrefoil(currentMinorR);
 
       // Tracer beads along the trefoil
       const beadGeo = new THREE.SphereGeometry(0.082, 20, 20);
@@ -562,7 +560,6 @@
       equatorsGroup.visible = false;
 
       // UI Bindings
-      let mode = 'trefoil';
       let animateBeads = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       document.getElementById('chk-anim').checked = animateBeads;
       let cameraLerpTarget = null;
@@ -572,30 +569,68 @@
       const cycleInfo = document.getElementById('cycle-info');
       const rSlider = document.getElementById('r-slider');
 
+      const btnStickers = document.getElementById('btn-stickers');
+      const description = document.getElementById('mode-description');
+      const trefoilDescription = description.textContent.trim();
+      const trefoilCycle = cycleInfo.innerHTML;
+      const stickerView = makeStickerView(canvas, camera, selectSticker);
+      cubeGroup.add(stickerView.group);
+
+      function syncURL() {
+        const url = new URL(location.href);
+        if (mode === 'trefoil') url.searchParams.delete('view');
+        else url.searchParams.set('view', mode);
+        if (mode === 'stickers') url.searchParams.set('tile', sticker.id);
+        else url.searchParams.delete('tile');
+        if (url.href !== location.href) history.replaceState(null, '', url);
+      }
+
+      function selectSticker(next) {
+        const changed = next.offset.some((x, i) => x !== sticker.offset[i]);
+        sticker = next;
+        stickerView.update(sticker);
+        if (changed) rebuildTrefoil(currentMinorR);
+        syncURL();
+      }
+
       function setMode(nextMode) {
         mode = nextMode;
-        const isTrefoil = mode === 'trefoil';
-        btnTrefoil.setAttribute('aria-pressed', String(isTrefoil));
-        btnEquators.setAttribute('aria-pressed', String(!isTrefoil));
-        canvas.setAttribute('aria-label', isTrefoil ? 'Trefoil and cube in three dimensions' : 'Three intersecting equators in the cube');
-        btnTrefoil.classList.toggle('active', isTrefoil);
-        btnEquators.classList.toggle('active', !isTrefoil);
-        trefoilGroup.visible = isTrefoil;
-        torusGroup.visible = isTrefoil && document.getElementById('chk-torus').checked;
-        equatorsGroup.visible = !isTrefoil;
-        rSlider.disabled = !isTrefoil;
-        cycleInfo.innerHTML = isTrefoil
-          ? '<strong>Six face-center visits</strong><br /><span class="hi">+X</span> &rarr; <span class="lo">-Z</span> &rarr; <span class="hi">+Z</span> &rarr; <span class="lo">-Y</span> &rarr; <span class="hi">+Y</span> &rarr; <span class="lo">-X</span> &rarr; <span class="hi">+X</span>'
-          : '<strong>Three intersecting equators</strong><br />Each pair meets at two opposite face centers. The linking number requires disjoint loops.';
+        const tiles = mode === 'stickers', circles = mode === 'equators';
+        for (const [button, name] of [[btnTrefoil,'trefoil'], [btnEquators,'equators'], [btnStickers,'stickers']]) {
+          button.setAttribute('aria-pressed', String(mode === name));
+          button.classList.toggle('active', mode === name);
+        }
+        portals.visible = !tiles;
+        stickerView.group.visible = tiles;
+        trefoilGroup.visible = !circles;
+        torusGroup.visible = !circles && document.getElementById('chk-torus').checked;
+        equatorsGroup.visible = circles;
+        rSlider.disabled = circles;
+        document.getElementById('sticker-tools').hidden = !tiles;
+        document.getElementById('original-legend').hidden = tiles;
+        document.getElementById('sticker-legend').hidden = !tiles;
+        if (tiles) {
+          description.textContent = 'Pick a sticker on the cube or grid. Nine trefoil routes cover 27 opposite pairs on a solved cube. Each route visits six sticker centers.';
+          stickerView.update(sticker);
+        } else {
+          description.textContent = circles ? 'Compare the three perpendicular great circles through the six face centers.' : trefoilDescription;
+          cycleInfo.innerHTML = circles ? '<strong>Three intersecting equators</strong><br />Each pair meets at two opposite face centers. The linking number requires disjoint loops.' : trefoilCycle;
+          canvas.setAttribute('aria-label', circles ? 'Three intersecting equators in the cube' : 'Trefoil and cube in three dimensions');
+        }
+        if (!circles) rebuildTrefoil(currentMinorR);
+        syncURL();
       }
 
       btnTrefoil.addEventListener('click', () => setMode('trefoil'));
       btnEquators.addEventListener('click', () => setMode('equators'));
+      btnStickers.addEventListener('click', () => setMode('stickers'));
+      const requestedMode = initialURL.searchParams.get('view');
+      setMode(['stickers','equators'].includes(requestedMode) ? requestedMode : 'trefoil');
 
       rSlider.addEventListener('input', (e) => rebuildTrefoil(parseFloat(e.target.value)));
 
       document.getElementById('chk-torus').addEventListener('change', (e) => {
-        torusGroup.visible = e.target.checked && mode === 'trefoil';
+        torusGroup.visible = e.target.checked && mode !== 'equators';
       });
       document.getElementById('chk-axes').addEventListener('change', (e) => {
         axesGroup.visible = e.target.checked;
@@ -636,11 +671,11 @@
         const dt = Math.min((now - lastFrame) / 1000, 0.05);
         lastFrame = now;
 
-        if (mode === 'trefoil') {
+        if (mode !== 'equators') {
           if (animateBeads) phase = (phase + dt * 0.14) % 1;
           beads.forEach((b) => {
             const u = (phase + b.userData.offset) % 1;
-            b.position.copy(trefoilPoint(u * Math.PI * 2, currentMinorR));
+            b.position.fromArray(warpPoint(trefoilPoint(u * Math.PI * 2, currentMinorR), activeOffset()));
           });
         }
 

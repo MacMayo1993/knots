@@ -11,6 +11,14 @@ Interactive knot and topology visualizations by Mac Mayo.
 
 - [Pierced Trefoil Cube](pierced-trefoil-cube.html) — follow a trefoil through the six face centers of a cube and compare it with three intersecting equators.
 
+- [Antipodal Sticker Pairs](pierced-trefoil-cube.html?view=stickers) — select a sticker to find its opposite and follow their trefoil route on a standard 3×3 cube.
+
+### How the sticker routes work
+
+With cube half-width 1, sticker centers on the right face are `(1,u,v)` with each offset in `{−2/3, 0, 2/3}`. Cyclically permute coordinates to reach the other two positive faces, then negate all coordinates for the three opposites. The nine offset choices partition the 54 sticker centers into nine sets of six. There are 3 center pairs, 12 edge-sticker pairs and 12 corner-sticker pairs. These are spatial positions. A face turn can move the sticker occupying one end of a pair while its opposite stays in place.
+
+For each route, split every square face into four triangles from its center to its sides. Slide the shared center to the chosen sticker, fix the perimeter and map each triangle affinely. The new triangles still cover the face exactly once. Extend this transformation radially to every concentric cube and fix the origin. Sliding the centers continuously gives an ambient isotopy, so the deformed curve retains the original trefoil’s knot type and handedness. The middle offset leaves every point fixed.
+
 The visualization directory is served at `/knots/`. The original knot lab is still served at `/knots/twisted-toroids/`, or serve the `twisted-toroids/` folder locally (see its README). Previous app links redirect to the new address, including shared construction parameters.
 
 
