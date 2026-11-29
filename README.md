@@ -1,7 +1,7 @@
-# Topology Atlas
-An interactive topology course by Mac Mayo, with a syllabus hub and independently linkable chapter labs.
+# Twisted Toroids
+Interactive knot and topology visualizations by Mac Mayo.
 
-[Open the course hub](index.html) · [Four lenses on the real projective plane](atlas/rp2.html)
+[Browse all visualizations](index.html) · [Four lenses on the real projective plane](atlas/rp2.html)
 
 ## Projects
 
@@ -9,12 +9,14 @@ An interactive topology course by Mac Mayo, with a syllabus hub and independentl
 
 - [Quotient Space](twisted-toroids/quotient.html) — construct compact surfaces from a polygon, transport a handed key across its seams, and cut and reglue a Klein bottle. Includes a sandbox and sixteen puzzles.
 
-The course hub is served at `/knots/`. The original knot lab is still served at `/knots/twisted-toroids/`, or serve the `twisted-toroids/` folder locally (see its README). Previous app links redirect to the new address, including shared construction parameters.
+- [Pierced Trefoil Cube](pierced-trefoil-cube.html) — follow a trefoil through the six face centers of a cube and compare it with three intersecting equators.
+
+The visualization directory is served at `/knots/`. The original knot lab is still served at `/knots/twisted-toroids/`, or serve the `twisted-toroids/` folder locally (see its README). Previous app links redirect to the new address, including shared construction parameters.
 
 
 ## Course framework
 
-Seven units span eleven chapters. Covering spaces (8) leads to the projective plane (9), compact surface classification (10) and the knots capstone (11). The course uses topic names as its primary index. Compact theorem cards cover foundations, Tychonoff, Urysohn metrization and Arzelà–Ascoli.
+Seven units span eleven chapters. Covering spaces (8) leads to the projective plane (9), compact surface classification (10) and the knots capstone (11). The directory groups individual visualization links by topic. Short theorem notes cover foundations, Tychonoff, Urysohn metrization and Arzelà–Ascoli.
 
 Edit `atlas/course.mjs` to change the sequence. Run `node scripts/render-atlas.mjs` to regenerate the static hub, navigation, chapter shells and mathematical cover illustration. The checked-in pages work on GitHub Pages without a build step. Serve the repository root with `python -m http.server 8000` to follow links between the hub and existing labs.
 

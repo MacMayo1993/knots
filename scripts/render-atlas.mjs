@@ -1,7 +1,7 @@
 // Pre-render chapter navigation and text for direct links, crawlers and offline serving.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chapters, cards } from '../atlas/course.mjs';
+import { chapters, cards, visualizationsFor } from '../atlas/course.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const check = process.argv.includes('--check');
 const num = (n) => String(n).padStart(2, '0');
@@ -14,76 +14,32 @@ function save(path, body) {
       throw Error('Regenerate ' + path);
   } else fs.writeFileSync(root + path, content);
 }
-function header(home) {
-  const base = home ? '' : '../',
-    index = home ? '#chapters' : '../index.html#chapters';
-  return (
-    '<a class="skip" href="#main">Skip to content</a><header class="mast"><div class="frame"><a class="brand" href="' +
-    base +
-    'index.html"><span class="mark" aria-hidden="true">◎</span> Topology Atlas</a><nav aria-label="Atlas"><a href="' +
-    index +
-    '">' +
-    (home ? 'Topics' : 'Chapters') +
-    '</a><a href="' +
-    base +
-    'index.html#theorems">Theorem cards</a></nav></div></header>'
-  );
+function header() {
+  return '<a class="skip" href="#main">Skip to content</a><header class="mast"><div class="frame"><a class="brand" href="../index.html">← All visualizations</a><nav aria-label="Reference"><a href="../index.html#theorems">Theorem notes</a></nav></div></header>';
 }
 function head(title, desc, home) {
   const base = home ? '' : '../';
-  return (
-    '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f6ef"><meta name="description" content="' +
-    esc(desc) +
-    '"><title>' +
-    esc(title) +
-    '</title><link rel="icon" href="' +
-    base +
-    'twisted-toroids/icons/icon-192.png"><link rel="stylesheet" href="' +
-    base +
-    'atlas/atlas.css"></head>'
-  );
+  const stylesheet = home ? 'directory.css' : 'atlas.css';
+  return `<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(desc)}"><title>${esc(title)}</title><link rel="icon" href="${base}twisted-toroids/icons/icon-192.png"><link rel="stylesheet" href="${stylesheet}"></head>`;
 }
-const hero =
-  '<section class="hero"><div class="hero-copy"><p class="eyebrow">AN INTERACTIVE COURSE</p><h1>A visual atlas<br>of <em>topology.</em></h1><p class="lede">Explore how spaces fit together, from open balls and continuous maps to surfaces, braids, and knots.</p><a class="action" href="' +
-  chapters[0].path +
-  '">Start with metric spaces <span>→</span></a></div><a class="plate" href="atlas/rp2.html"><img src="atlas/projective-plate.svg" alt="Wireframe of Boy’s immersion of the real projective plane"><span class="plate-label">The real projective plane</span><span class="plate-arrow" aria-hidden="true">→</span></a></section>';
-const topicSections = chapters
-  .map((c) => {
-    const headingId = 'topic-' + c.number;
-    return `<section class="topic" aria-labelledby="${headingId}">
-    <h3 id="${headingId}"><a class="chapter-link" href="${esc(c.path)}">${esc(c.title)}<span class="go" aria-hidden="true">→</span></a></h3>
-    <p>${esc(c.lab)}</p>
-  </section>`;
-  })
-  .join('\n');
-save(
-  'index.html',
-  head(
-    'Topology Atlas · Interactive topology',
-    'Explore interactive topics in point-set and algebraic topology.',
-    true
-  ) +
-    '<body>' +
-    header(true) +
-    '<main class="frame" id="main">' +
-    hero +
-    '<section id="chapters"><div class="section-heading"><h2>Topics</h2></div><div class="catalog">' +
-    topicSections +
-    '</div></section><section id="theorems"><div class="section-heading"><h2>Theorem cards</h2></div><div class="cards">' +
-    cards
-      .map(
-        ([title, body, q]) =>
-          '<details><summary>' +
-          esc(title) +
-          '</summary><p>' +
-          esc(body) +
-          '</p><p class="question">' +
-          esc(q) +
-          '</p></details>'
-      )
-      .join('') +
-    '</div></section><p class="sources">Reading alongside Munkres? The metric topology is in §20, quotient topology in §22, and Urysohn’s lemma in §33 of the second edition. <a href="https://ocw.mit.edu/courses/18-901-introduction-to-topology-fall-2004/pages/readings/">Topic-by-topic reading guide</a></p></main></body></html>'
-);
+const directoryOrder = [
+  ...chapters.filter(c => c.path === 'twisted-toroids/index.html'),
+  ...chapters.filter(c => c.path === 'twisted-toroids/quotient.html'),
+  ...chapters.filter(c => c.path.startsWith('atlas/'))
+];
+const sections = directoryOrder.map(c => {
+  const entries = visualizationsFor(c).map(({href, title, summary}) =>
+    `<li><a href="${esc(href)}">${esc(title)}</a><p>${esc(summary)}</p></li>`
+  ).join('\n');
+  return `<section aria-labelledby="topic-${c.number}"><h2 id="topic-${c.number}">${esc(c.title)}</h2><ul>${entries}</ul></section>`;
+}).join('\n');
+const notes = cards.map(([title, body]) => `<dt>${esc(title)}</dt><dd>${esc(body)}</dd>`).join('\n');
+save('index.html', head('Twisted Toroids · Visualizations', 'Interactive knot and topology visualizations by Mac Mayo.', true) +
+  `<body><main>
+<header><h1>Twisted Toroids</h1><p>Interactive knot and topology visualizations by Mac Mayo. Select a link to open the full visualization.</p></header>
+<div id="chapters">${sections}</div>
+<details id="theorems"><summary>Theorem notes</summary><dl>${notes}</dl><a href="https://ocw.mit.edu/courses/18-901-introduction-to-topology-fall-2004/pages/readings/">Munkres reading guide</a></details>
+</main></body></html>`);
 for (const c of chapters.filter((c) => c.path.startsWith('atlas/'))) {
   const prev = chapters[c.number - 2],
     next = chapters[c.number];
@@ -98,15 +54,15 @@ for (const c of chapters.filter((c) => c.path.startsWith('atlas/'))) {
         esc(x.title) +
         (arrow ? '' : ' →') +
         '</a>'
-      : '<a href="../index.html">← Course hub</a>';
+      : '<a href="../index.html">← All visualizations</a>';
   const lab = c.number === 9 ? 'rp2-ui.js' : 'chapter-labs.js';
   save(
     c.path,
-    head(c.title + ' · Topology Atlas', c.summary, false) +
+    head(c.title + ' · Twisted Toroids', c.summary, false) +
       '<body data-chapter="' +
       c.number +
       '">' +
-      header(false) +
+      header() +
       '<main class="frame" id="main"><div class="chapter-head"><p class="eyebrow">CHAPTER ' +
       num(c.number) +
       ' / UNIT ' +
@@ -117,7 +73,7 @@ for (const c of chapters.filter((c) => c.path.startsWith('atlas/'))) {
       esc(c.summary) +
       '</p></div><section id="lab" aria-label="' +
       esc(c.lab) +
-      '"><noscript>Enable JavaScript to use this workbench. All chapters are listed in the course hub.</noscript></section><nav class="sequence" aria-label="Chapter sequence">' +
+      '"><noscript>Enable JavaScript to use this workbench. All visualizations are listed on the main page.</noscript></section><nav class="sequence" aria-label="Chapter sequence">' +
       link(prev, true) +
       link(next, false) +
       '</nav></main><script type="module" src="' +
