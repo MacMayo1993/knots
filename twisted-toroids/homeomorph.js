@@ -33,6 +33,12 @@ let s = 0,
 let send,
   fellBack = false;
 function receive(message) {
+  if (message.type === 'frame' && message.id !== pair.id) {
+    // A frame for an earlier pair: release the queue for the newest request.
+    frameBusy = false;
+    flushFrame();
+    return;
+  }
   if (message.id !== pair.id) return;
   if (message.type === 'check') {
     timeline[message.k] = message.topology;

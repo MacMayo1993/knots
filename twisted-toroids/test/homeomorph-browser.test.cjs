@@ -64,6 +64,22 @@ async function run() {
     await settled(page);
     assert.match(await el('verdictText').textContent(), /sealed/);
 
+    // Changing the pair while a frame is in flight must not stall the frame queue:
+    // the first change's frame comes back stale and has to hand over to the second's.
+    await page.evaluate(() => {
+      const pick = (id, value) => {
+        const select = document.getElementById(id);
+        select.value = value;
+        select.dispatchEvent(new Event('change'));
+      };
+      pick('from', 'glass');
+      pick('to', 'ball');
+    });
+    await page.waitForFunction(() => /0 holes/.test(document.getElementById('live').textContent), null, {
+      timeout: 15000
+    });
+    await settled(page);
+
     await el('generate').click();
     await settled(page);
     assert.equal(await el('verdict').getAttribute('data-state'), 'good');
