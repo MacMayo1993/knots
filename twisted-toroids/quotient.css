@@ -655,3 +655,7 @@ input[type='range'] {
 .stage.blind #fallback {
   display: none;
 }
+
+.atlas-trail { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-top:13px; font:12px var(--sans); color:var(--muted); }
+.atlas-trail a { color:var(--teal); }
+.atlas-trail a:last-child { margin-left:auto; }
