@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { faces, stickers, byId, antipode, routeFor } from './trefoil-stickers.mjs';
 
+import { bindStickerPicking, contactColor, pairColor, stickerWidth, touchedStickers } from './trefoil-contacts.mjs';
+
 export function makeStickerView(canvas, camera, onSelect) {
   const group = new THREE.Group();
-  const tile = new THREE.PlaneGeometry(0.625, 0.625);
+  const tile = new THREE.PlaneGeometry(stickerWidth, stickerWidth);
   const border = new THREE.EdgesGeometry(tile);
   const pickable = [];
-  const tileMaterials = new Map();
+  const contactBorder = new THREE.LineBasicMaterial({color: contactColor, toneMapped: false});
+  const pairBorder = new THREE.LineBasicMaterial({color: pairColor, toneMapped: false});
   const z = new THREE.Vector3(0, 0, 1);
   const ring = new THREE.RingGeometry(0.07, 0.095, 32);
   const selectedRing = new THREE.MeshBasicMaterial({ color: 0xffcb58, side: THREE.DoubleSide, depthTest: false });
@@ -31,14 +34,14 @@ export function makeStickerView(canvas, camera, onSelect) {
     const rotation = new THREE.Quaternion().setFromUnitVectors(z, new THREE.Vector3(...face.normal));
     for (const sticker of stickers.filter(s => s.face === face)) {
       const mat = new THREE.MeshBasicMaterial({
-        color: face.color, side: THREE.DoubleSide, transparent: true, opacity: 0.07, depthWrite: false
+        color: face.color, side: THREE.DoubleSide, transparent: true, opacity: 0.07, depthWrite: false, toneMapped: false
       });
       const mesh = new THREE.Mesh(tile, mat);
       mesh.position.fromArray(sticker.thirds).divideScalar(3);
       mesh.quaternion.copy(rotation);
       mesh.add(new THREE.LineSegments(border, outline));
       mesh.userData.sticker = sticker;
-      tileMaterials.set(sticker.id, mat);
+      mesh.userData.outline = outline;
       group.add(mesh);
       pickable.push(mesh);
     }
@@ -46,7 +49,7 @@ export function makeStickerView(canvas, camera, onSelect) {
 
   const select = document.getElementById('sticker-face'), grid = document.getElementById('sticker-grid');
   for (const face of faces) select.add(new Option(face.name + ' (' + face.id + ')', face.id));
-  select.onchange = () => onSelect(byId.get(select.value + active.id.slice(1)));
+  select.onchange = updateGrid;
   const buttons = Array.from({ length: 9 }, (_, i) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -54,37 +57,39 @@ export function makeStickerView(canvas, camera, onSelect) {
     grid.appendChild(button);
     return button;
   });
-  const ray = new THREE.Raycaster();
-  let press = null, active;
-  canvas.addEventListener('pointerdown', e => {
-    press = e.isPrimary && e.button === 0 && group.visible && group.parent.visible ? [e.clientX,e.clientY] : null;
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 5) press = null;
-  });
-  canvas.addEventListener('pointercancel', () => { press = null; });
-  canvas.addEventListener('pointerup', e => {
-    if (!press) return;
-    press = null;
-    const rect = canvas.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(
-      2*(e.clientX - rect.left)/rect.width - 1, 1 - 2*(e.clientY - rect.top)/rect.height
-    ), camera);
-    const hit = ray.intersectObjects(pickable, false)[0];
-    if (hit) onSelect(hit.object.userData.sticker);
+  let active, contacts;
+  bindStickerPicking(canvas, camera, pickable, () => group.visible && group.parent.visible, s => {
+    select.value = s.face.id;
+    onSelect(s);
   });
 
-  function update(sticker) {
+  function updateGrid() {
+    const other = antipode(active);
+    buttons.forEach((button,i) => {
+      const id = select.value + (i+1);
+      const hit = contacts.has(id), pair = id === active.id || id === other.id;
+      button.textContent = id;
+      button.setAttribute('aria-pressed', String(id === active.id));
+      button.dataset.contact = String(hit);
+      button.dataset.pair = String(pair);
+      button.setAttribute('aria-description', pair ? 'Selected antipodal pair' : hit ? 'Touched by the trefoil' : 'Clear of the trefoil');
+    });
+  }
+
+  function update(sticker, tube) {
+    if (sticker !== active) select.value = sticker.face.id;
     active = sticker;
     const opposite = antipode(sticker), route = routeFor(sticker);
-    select.value = sticker.face.id;
+    contacts = touchedStickers(tube, pickable);
     document.getElementById('scramble-link').href = 'scramble-threads.html?tile=' + sticker.id;
-    buttons.forEach((button,i) => {
-      button.textContent = sticker.face.id + (i+1);
-      button.setAttribute('aria-pressed', String(button.textContent === sticker.id));
-    });
-    for (const [id, mat] of tileMaterials) {
-      mat.opacity = id === sticker.id || id === opposite.id ? 0.39 : 0.07;
+    updateGrid();
+    for (const mesh of pickable) {
+      const tile = mesh.userData.sticker, picked = tile === sticker || tile === opposite;
+      const hit = contacts.has(tile.id), mat = mesh.material;
+      mat.color.setHex(picked ? pairColor : hit ? contactColor : tile.face.color);
+      mat.opacity = picked ? 0.64 : hit ? 0.46 : 0.055;
+      mesh.children[0].material = picked ? pairBorder : hit ? contactBorder : mesh.userData.outline;
+      mesh.renderOrder = hit ? 1 : 0;
     }
     route.forEach((s,i) => {
       const marker = markers[i];
@@ -102,9 +107,11 @@ export function makeStickerView(canvas, camera, onSelect) {
     chordGeo.attributes.lineDistance.needsUpdate = true;
     const pair = sticker.id + ' ↔ ' + opposite.id;
     document.getElementById('pair-readout').textContent = pair + ' · ' + sticker.kind + ' stickers';
-    document.getElementById('sticker-legend').textContent = pair + ' · gold marks the antipodal pair';
+    const labels = [...contacts].join(', ');
+    document.getElementById('contact-readout').textContent = 'Touched tiles (' + contacts.size + ') · ' + labels;
+    document.getElementById('sticker-legend').textContent = pair + ' · gold pair · cyan also touched';
     document.getElementById('cycle-info').textContent = 'Six sticker visits · ' + [...route, route[0]].map(s => s.id).join(' → ');
-    canvas.setAttribute('aria-label', 'Trefoil through six sticker centers. Selected pair ' + pair);
+    canvas.setAttribute('aria-label', 'Selected pair ' + pair + '. Tiles touched by the trefoil: ' + labels);
   }
   return { group, update };
 }

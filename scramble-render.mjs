@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { bindStickerPicking, contactColor, pairColor, stickerWidth, touchedStickers } from './trefoil-contacts.mjs';
 import { stickers, routeFor } from './trefoil-stickers.mjs';
 import {
   home,
@@ -53,7 +54,7 @@ function tube(points, radius, sides = 6) {
   return g;
 }
 
-export function createView(host) {
+export function createView(host, onPick) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   host.append(renderer.domElement);
@@ -82,21 +83,21 @@ export function createView(host) {
   const yarn = colors.map((c) => material(c, 0.13)),
     gold = material(0xffc144, 0.36),
     routeMat = material(0x57ddde, 0.32);
-  const tileMaterials = new Map(
-    stickers.map((s) => [
-      s.face.id,
-      new THREE.MeshBasicMaterial({
-        color: s.face.color,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.42,
-        depthWrite: false,
-      }),
-    ]),
-  );
-  const markerGeo = new THREE.PlaneGeometry(0.145, 0.145);
-  const dots = stickers.map((s) => {
-    const o = new THREE.Mesh(markerGeo, tileMaterials.get(s.face.id));
+  const badge = (color, opacity) => new THREE.MeshBasicMaterial({
+    color, side: THREE.DoubleSide, transparent: true, opacity, depthWrite: false, toneMapped: false
+  });
+  const markerGeo = new THREE.PlaneGeometry(stickerWidth, stickerWidth);
+  const border = new THREE.EdgesGeometry(markerGeo);
+  const pairFill = badge(pairColor,.56), contactFill = badge(contactColor,.39);
+  const pairOutline = new THREE.LineBasicMaterial({color:pairColor,toneMapped:false});
+  const contactOutline = new THREE.LineBasicMaterial({color:contactColor,toneMapped:false});
+  const dots = stickers.map(s => {
+    const basic = badge(s.face.color,.42), quiet = badge(s.face.color,.06);
+    const o = new THREE.Mesh(markerGeo, basic);
+    o.userData = {sticker:s, basic, quiet};
+    const outline = new THREE.LineSegments(border,contactOutline);
+    outline.visible = false;
+    o.add(outline);
     scene.add(o);
     return o;
   });
@@ -132,6 +133,9 @@ export function createView(host) {
     moving = false,
     countTimer;
   const readout = document.getElementById('cross-count');
+  const contactReadout = document.getElementById('scramble-contacts');
+  bindStickerPicking(renderer.domElement,camera,dots,()=>mode==='trefoil',onPick);
+
   function scheduleCount() {
     clearTimeout(countTimer);
     if (!clock) return;
@@ -212,14 +216,18 @@ export function createView(host) {
       sample = Math.floor(t * samplesPerTurn);
     const projected = stickers.map((s, i) => facePoint(clock, i, t));
     dots.forEach((o, i) => {
-      const start = stickers[clock.frames[whole].pos[i]].face.normal;
+      const slot = clock.frames[whole].pos[i];
+      const start = stickers[slot].face.normal;
+      o.scale.setScalar(mode === 'trefoil' ? 1 : 0.145 / stickerWidth);
       o.position.fromArray(projected[i]);
       o.quaternion.setFromUnitVectors(z, vec(start));
-      if (f && clock.frames[whole].pos[i] !== clock.frames[whole + 1].pos[i]) {
+      if (f) {
         const m = clock.moves[whole],
           axis = ['col', 'row', 'depth'].indexOf(m.axis),
           a = new THREE.Vector3().setComponent(axis, 1);
-        o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(a, (m.dir * f * Math.PI) / 2));
+        if (Math.sign(home[slot][axis]) + 1 === m.sliceIndex) {
+          o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(a, (m.dir * f * Math.PI) / 2));
+        }
       }
     });
     const pair = pairs[index],
@@ -262,6 +270,20 @@ export function createView(host) {
         scene.add(knot);
       }
       knotKey = routeKey;
+    }
+    const trefoilVisible = mode === 'trefoil';
+    const contacts = trefoilVisible ? touchedStickers(knot, dots) : null;
+    for (let i=0; i<dots.length; i++) {
+      const tile = dots[i], hit = contacts?.has(stickers[i].id), picked = pair.includes(i);
+      tile.material = !trefoilVisible ? tile.userData.basic : picked ? pairFill : hit ? contactFill : tile.userData.quiet;
+      tile.renderOrder = trefoilVisible && hit ? 1 : 0;
+      tile.children[0].visible = Boolean(hit);
+      if (hit) tile.children[0].material = picked ? pairOutline : contactOutline;
+    }
+    contactReadout.hidden = !trefoilVisible;
+    if (trefoilVisible) {
+      const label = 'Touched stickers (' + contacts.size + ', home labels) · ' + [...contacts].join(', ');
+      if (contactReadout.textContent !== label) contactReadout.textContent = label;
     }
     draw();
     scheduleCount();

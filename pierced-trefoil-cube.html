@@ -200,7 +200,9 @@
     #sticker-tools { font-size: 13px; }
     #sticker-tools select { background: #172232; color: var(--text); border: 1px solid var(--border); padding: 6px; border-radius: 4px; font: inherit; }
     #sticker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0; }
-    #sticker-grid button[aria-pressed="true"] { border-color: #ffcb58; color: #ffde90; }
+    #sticker-grid button[data-contact="true"] { background: #10484c; border-color: #53f2f3; color: #b9ffff; }
+    #contact-readout { margin: 6px 0; font-size: 12px; color: #9be9e9; }
+    #sticker-grid button[data-pair="true"] { background: #493b20; border-color: #ffcb58; color: #ffde90; }
     #pair-readout { color: #ffde90; }
   </style>
 </head>
@@ -228,6 +230,7 @@
         <select id="sticker-face"></select>
         <div id="sticker-grid" role="group" aria-label="Sticker positions viewed from outside the face"></div>
         <output id="pair-readout" aria-live="polite"></output>
+        <p id="contact-readout"></p>
         <p><a class="back" id="scramble-link" href="scramble-threads.html">Follow this pair through a scramble</a></p>
       </div>
 
@@ -521,6 +524,7 @@
         }
         torusMesh = new THREE.Mesh(buildEllipticalTorusGeometry(minorR), torusMat);
         torusGroup.add(torusMesh);
+        if (mode === 'stickers') stickerView.update(sticker, trefoilMesh);
       }
 
       // Tracer beads along the trefoil
@@ -589,8 +593,8 @@
       function selectSticker(next) {
         const changed = next.offset.some((x, i) => x !== sticker.offset[i]);
         sticker = next;
-        stickerView.update(sticker);
         if (changed) rebuildTrefoil(currentMinorR);
+        else stickerView.update(sticker, trefoilMesh);
         syncURL();
       }
 
@@ -611,8 +615,7 @@
         document.getElementById('original-legend').hidden = tiles;
         document.getElementById('sticker-legend').hidden = !tiles;
         if (tiles) {
-          description.textContent = 'Pick a sticker on the cube or grid. Nine trefoil routes cover 27 opposite pairs on a solved cube. Each route visits six sticker centers.';
-          stickerView.update(sticker);
+          description.textContent = 'Pick a sticker on the cube or grid. Gold marks your antipodal pair. Cyan lights every other sticker the tube touches, including edge and corner contacts.';
         } else {
           description.textContent = circles ? 'Compare the three perpendicular great circles through the six face centers.' : trefoilDescription;
           cycleInfo.innerHTML = circles ? '<strong>Three intersecting equators</strong><br />Each pair meets at two opposite face centers. The linking number requires disjoint loops.' : trefoilCycle;
