@@ -142,6 +142,7 @@ export function visualizationsFor(topic) {
     entries.push(
       { href: 'pierced-trefoil-cube.html', title: 'Pierced Trefoil Cube', summary: 'Follow a trefoil through the six face centers of a cube. Change the torus radius or look down the cube’s diagonal to see the symmetry.' },
       { href: 'pierced-trefoil-cube.html?view=stickers', title: 'Antipodal Sticker Pairs', summary: 'Choose any of the 54 stickers on a 3×3 cube. Trace a trefoil through that sticker, its opposite, and four others.' },
+      { href: 'scramble-threads.html', title: 'Scramble Threads', summary: 'Replay a WORM³ scramble and look inside the cube. Follow the 27 original sticker pairs or isolate a deformed trefoil.' },
       { href: topic.path + '?go=braid', title: 'Braid Studio', summary: 'Draw a braid, close its strands into a knot or link, and inspect the resulting Seifert surface.' },
       { href: 'twisted-toroids/sailor.html', title: 'Sailor’s Knot Book', summary: 'Follow five boating knots through their tying diagrams, or rewind each one to its torus winding.' }
     );

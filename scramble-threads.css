@@ -1,0 +1,262 @@
+:root {
+  color-scheme: dark;
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+  color: #e9eef1;
+  background: #11161c;
+  --muted: #abb9c3;
+  --line: #38434d;
+  --gold: #ffcc70;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header {
+  padding: 14px clamp(16px, 4vw, 64px);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+a {
+  color: #bad7e8;
+  text-underline-offset: 3px;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 355px);
+  column-gap: clamp(16px, 2.5vw, 40px);
+  max-width: 1580px;
+  margin: auto;
+  padding: 20px clamp(16px, 4vw, 64px) 36px;
+}
+.intro {
+  grid-column: 1/-1;
+}
+.intro h1 {
+  font-size: clamp(1.9rem, 3.1vw, 3rem);
+  line-height: 1.1;
+  margin: 0;
+}
+.intro p {
+  margin: 8px 0 20px;
+  color: var(--muted);
+}
+#stage {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  height: clamp(370px, 76dvh, 860px);
+  background: radial-gradient(ellipse at 49% 40%, #202d39, #101820 75%);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#scene {
+  position: absolute;
+  inset: 0;
+}
+#scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+#graphics {
+  position: absolute;
+  inset: 35% 16px auto;
+  text-align: center;
+}
+.stage-caption {
+  pointer-events: none;
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font:
+    600 12px/1.4 ui-monospace,
+    monospace;
+}
+.stage-caption span {
+  padding: 5px 8px;
+  background: #121a22e8;
+  border-radius: 4px;
+}
+.stage-caption span:first-child {
+  color: var(--gold);
+}
+.panel {
+  align-self: start;
+  min-width: 0;
+}
+.field {
+  margin: 15px 0 9px;
+}
+.field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.modes,
+.transport,
+.actions,
+.readings {
+  display: flex;
+  gap: 6px;
+}
+.modes button,
+.transport button,
+.actions button,
+.readings > div {
+  flex: 1;
+}
+button,
+select,
+textarea {
+  font: inherit;
+  border: 1px solid #4b5966;
+  border-radius: 5px;
+  background: #202b35;
+  color: #e6edf3;
+}
+button {
+  cursor: pointer;
+  min-height: 38px;
+  padding: 5px 8px;
+}
+button:hover:enabled {
+  background: #314251;
+}
+button[aria-pressed='true'],
+#play {
+  background: #3b3427;
+  color: #ffe4a6;
+  border-color: #a58a50;
+}
+button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+button,
+select,
+.check,
+summary {
+  font-size: 0.9rem;
+}
+select,
+textarea {
+  width: 100%;
+  padding: 7px;
+}
+textarea {
+  font:
+    14px/1.4 ui-monospace,
+    monospace;
+  resize: vertical;
+}
+input {
+  accent-color: var(--gold);
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+.note,
+.positions,
+details p {
+  font-size: 0.86rem;
+  color: var(--muted);
+  margin: 8px 0;
+  line-height: 1.45;
+}
+.readings {
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  margin-top: 12px;
+}
+.readings span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.readings strong {
+  font:
+    600 1.08rem/1.6 ui-monospace,
+    monospace;
+  white-space: nowrap;
+}
+.positions {
+  color: #efdcab;
+  min-height: 1.25em;
+}
+output {
+  font:
+    13px ui-monospace,
+    monospace;
+  color: var(--muted);
+}
+details {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 14px;
+}
+summary {
+  cursor: pointer;
+}
+#error {
+  color: #ffb2a3;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+@media (max-width: 740px) {
+  main {
+    display: block;
+    padding-top: 14px;
+  }
+  header {
+    padding-block: 9px;
+    font-size: 0.87rem;
+  }
+  .intro p {
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+  }
+  #stage {
+    position: relative;
+    top: auto;
+    height: clamp(265px, 47dvh, 490px);
+    margin-bottom: 14px;
+  }
+  .stage-caption {
+    inset: auto 6px 6px;
+    font-size: 10px;
+  }
+  .field {
+    margin-top: 12px;
+  }
+}
+
+.inverse {
+  margin-top: 6px;
+  width: 100%;
+}

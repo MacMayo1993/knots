@@ -78,6 +78,7 @@ export function makeStickerView(canvas, camera, onSelect) {
     active = sticker;
     const opposite = antipode(sticker), route = routeFor(sticker);
     select.value = sticker.face.id;
+    document.getElementById('scramble-link').href = 'scramble-threads.html?tile=' + sticker.id;
     buttons.forEach((button,i) => {
       button.textContent = sticker.face.id + (i+1);
       button.setAttribute('aria-pressed', String(button.textContent === sticker.id));

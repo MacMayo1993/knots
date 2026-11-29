@@ -13,6 +13,12 @@ Interactive knot and topology visualizations by Mac Mayo.
 
 - [Antipodal Sticker Pairs](pierced-trefoil-cube.html?view=stickers) — select a sticker to find its opposite and follow their trefoil route on a standard 3×3 cube.
 
+- [Scramble Threads](scramble-threads.html) — follow each original pair or its closed trefoil through a 3×3 WORM³ move history. Enter face and middle-slice notation, paste a game move list, or generate the 20-turn free-play opening.
+
+The cube state, permanent manifold partners, move notation and scramble generator come from the pure functions in WORM³. The static bundle carries the upstream MIT license. [WORM³ source at the pinned revision](https://github.com/MacMayo1993/WORM-3/tree/c7f7820af4e48a1c6ba009472348b8fcdda0c6b6/src)
+
+The history view assigns successive turns to expanding cubic shells. Sticker slots at completed turns come directly from the game. Between them the display rotates along square cross-sections to keep surface paths on the shell. An invertible angular map on each shell carries the selected trefoil through the same sticker visits. The geometry records a chosen history, so a word and its inverse can restore all pairs while leaving a visible trace. The travel readout sums actual rigid-turn arc lengths for the 54 sticker centers in cube widths.
+
 ### How the sticker routes work
 
 With cube half-width 1, sticker centers on the right face are `(1,u,v)` with each offset in `{−2/3, 0, 2/3}`. Cyclically permute coordinates to reach the other two positive faces, then negate all coordinates for the three opposites. The nine offset choices partition the 54 sticker centers into nine sets of six. There are 3 center pairs, 12 edge-sticker pairs and 12 corner-sticker pairs. These are spatial positions. A face turn can move the sticker occupying one end of a pair while its opposite stays in place.
