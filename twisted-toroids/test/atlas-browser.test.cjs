@@ -45,11 +45,20 @@ async function run() {
     const id = (name) => page.locator('#' + name),
       get = async (idName) => (await id(idName).textContent()) || '';
     await page.goto(base);
-    const paths = await page
-      .locator('.chapter-link')
-      .evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-    assert.equal(paths.length, 11);
-    assert.equal(new Set(paths).size, 11);
+    const { chapters } = await import('../../atlas/course.mjs');
+    const topics = page.locator('#chapters section');
+    assert.equal(await topics.count(), chapters.length);
+    for (const [i, chapter] of chapters.entries()) {
+      const section = topics.nth(i);
+      assert.equal(
+        await section.getAttribute('aria-labelledby'),
+        await section.locator('h3').getAttribute('id')
+      );
+      const heading = section.getByRole('heading', { name: chapter.title, exact: true });
+      assert.equal(await heading.getByRole('link').getAttribute('href'), chapter.path);
+    }
+    assert.doesNotMatch(await page.locator('body').innerText(), /\b(?:chapter|unit)\s+\d/i);
+    const paths = chapters.map((chapter) => chapter.path);
     for (const p of paths) assert.equal((await page.request.get(base + p)).status(), 200);
     assert.equal(await page.locator('.cards details').count(), 4);
     await page.locator('.cards summary').last().click();

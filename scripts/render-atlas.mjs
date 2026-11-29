@@ -1,7 +1,7 @@
 // Pre-render chapter navigation and text for direct links, crawlers and offline serving.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chapters, units, cards } from '../atlas/course.mjs';
+import { chapters, cards } from '../atlas/course.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const check = process.argv.includes('--check');
 const num = (n) => String(n).padStart(2, '0');
@@ -22,7 +22,9 @@ function header(home) {
     base +
     'index.html"><span class="mark" aria-hidden="true">◎</span> Topology Atlas</a><nav aria-label="Atlas"><a href="' +
     index +
-    '">Chapters</a><a href="' +
+    '">' +
+    (home ? 'Topics' : 'Chapters') +
+    '</a><a href="' +
     base +
     'index.html#theorems">Theorem cards</a></nav></div></header>'
   );
@@ -44,46 +46,29 @@ function head(title, desc, home) {
 const hero =
   '<section class="hero"><div class="hero-copy"><p class="eyebrow">AN INTERACTIVE COURSE</p><h1>A visual atlas<br>of <em>topology.</em></h1><p class="lede">Explore how spaces fit together, from open balls and continuous maps to surfaces, braids, and knots.</p><a class="action" href="' +
   chapters[0].path +
-  '">Start with metric spaces <span>→</span></a></div><a class="plate" href="atlas/rp2.html"><img src="atlas/projective-plate.svg" alt="Wireframe of Boy’s immersion of the real projective plane"><div class="plate-label"><span>CHAPTER 09</span><b>The real projective plane</b></div><span class="plate-arrow" aria-hidden="true">→</span></a></section>';
-const columns = units
-  .map(
-    (u, i) =>
-      '<section class="unit"><div class="unit-label">Unit ' +
-      (i + 1) +
-      '</div><h3>' +
-      esc(u) +
-      '</h3><div>' +
-      chapters
-        .filter((c) => c.unit === i + 1)
-        .map(
-          (c) =>
-            '<a class="chapter-link" href="' +
-            c.path +
-            '"><span class="ordinal">' +
-            num(c.number) +
-            '</span><span><strong>' +
-            esc(c.title) +
-            '</strong><small>' +
-            esc(c.lab) +
-            '</small></span><span class="go" aria-hidden="true">→</span></a>'
-        )
-        .join('') +
-      '</div></section>'
-  )
-  .join('');
+  '">Start with metric spaces <span>→</span></a></div><a class="plate" href="atlas/rp2.html"><img src="atlas/projective-plate.svg" alt="Wireframe of Boy’s immersion of the real projective plane"><span class="plate-label">The real projective plane</span><span class="plate-arrow" aria-hidden="true">→</span></a></section>';
+const topicSections = chapters
+  .map((c) => {
+    const headingId = 'topic-' + c.number;
+    return `<section class="topic" aria-labelledby="${headingId}">
+    <h3 id="${headingId}"><a class="chapter-link" href="${esc(c.path)}">${esc(c.title)}<span class="go" aria-hidden="true">→</span></a></h3>
+    <p>${esc(c.lab)}</p>
+  </section>`;
+  })
+  .join('\n');
 save(
   'index.html',
   head(
     'Topology Atlas · Interactive topology',
-    'Seven units and eleven interactive chapters in point-set and algebraic topology.',
+    'Explore interactive topics in point-set and algebraic topology.',
     true
   ) +
     '<body>' +
     header(true) +
     '<main class="frame" id="main">' +
     hero +
-    '<section id="chapters"><div class="section-heading"><h2>Chapters</h2><span>7 units / 11 chapters</span></div><div class="catalog">' +
-    columns +
+    '<section id="chapters"><div class="section-heading"><h2>Topics</h2></div><div class="catalog">' +
+    topicSections +
     '</div></section><section id="theorems"><div class="section-heading"><h2>Theorem cards</h2></div><div class="cards">' +
     cards
       .map(
