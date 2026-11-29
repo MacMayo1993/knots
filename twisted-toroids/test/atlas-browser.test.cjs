@@ -71,7 +71,7 @@ async function run() {
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: path.join(screenshots, 'hub.png') });
     }
-    for (const { href, title } of chapters.flatMap(visualizationsFor).filter(e => e.href.includes('?view='))) {
+    for (const { href, title } of chapters.flatMap(visualizationsFor).filter(e => e.href.startsWith('atlas/') && e.href.includes('?view='))) {
       await page.getByRole('link', { name: title, exact: true }).click();
       const view = new URL(base + href).searchParams.get('view');
       assert.equal(await id('topic').inputValue(), view);
@@ -83,6 +83,44 @@ async function run() {
     assert.equal(await id('topic').inputValue(), 'helix');
     assert.equal(new URL(page.url()).searchParams.get('example'), '1');
     assert.equal(new URL(page.url()).hash, '#lab');
+    await page.goto(base);
+    await page.getByRole('link', { name: 'Antipodal Sticker Pairs' }).click();
+    await page.locator('html.ready').waitFor();
+    const { stickers, antipode, routeFor } = await import('../../trefoil-stickers.mjs');
+    for (const s of stickers) {
+      await id('sticker-face').selectOption(s.face.id);
+      await id('sticker-grid').getByRole('button', { name: s.id, exact: true }).click();
+      assert.equal(await get('pair-readout'), s.id + ' ↔ ' + antipode(s).id + ' · ' + s.kind + ' stickers');
+      const route = routeFor(s);
+      assert((await get('cycle-info')).endsWith([...route, route[0]].map(t => t.id).join(' → ')));
+    }
+    await id('sticker-face').selectOption('F');
+    await id('sticker-grid').getByRole('button', { name: 'F3' }).click();
+    await page.reload();
+    await page.locator('html.ready').waitFor();
+    assert.equal(await get('pair-readout'), 'F3 ↔ B9 · corner stickers');
+    await id('r-slider').fill('0.16');
+    assert.equal(await get('R-val'), '0.70');
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'sticker-pairs.png') });
+    // Tap the projected center of the front face at the default camera pose.
+    const front = await page.evaluate(async () => {
+      const THREE = await import('three');
+      const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, 0.1, 100);
+      camera.position.set(3.6, 2.7, 3.8);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      const p = new THREE.Vector3(0, 0, 1).project(camera);
+      return [(1+p.x)*innerWidth/2, (1-p.y)*innerHeight/2];
+    });
+    await page.mouse.click(...front);
+    assert.equal(await get('pair-readout'), 'F5 ↔ B5 · center stickers');
+    await page.setViewportSize({ width: 360, height: 800 });
+    await id('toggle-controls').click();
+    await id('sticker-grid').getByRole('button', { name: 'F2' }).click();
+    assert.equal(await get('pair-readout'), 'F2 ↔ B8 · edge stickers');
+    await id('toggle-controls').click();
+    assert.match(await get('sticker-legend'), /F2 ↔ B8/);
+    await page.setViewportSize({ width: 1280, height: 850 });
     await page.goto(base);
     await page.getByRole('link', { name: 'Pierced Trefoil Cube' }).click();
     await page.locator('html.ready').waitFor();
