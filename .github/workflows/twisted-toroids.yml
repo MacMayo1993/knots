@@ -37,6 +37,7 @@ jobs:
       - run: node test/studio.test.cjs
       - run: node test/quotient-math.test.cjs
       - run: node test/quotient-game.test.cjs
+      - run: node test/homeomorph.test.cjs
       - run: node test/sailor.test.cjs
       - run: node test/game.test.cjs
       - run: node test/twist-table.test.cjs
@@ -60,6 +61,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
       - run: node test/quotient-browser.test.cjs
+      - run: node test/homeomorph-browser.test.cjs
       - run: node test/sailor-browser.test.cjs
       - run: node test/browser.test.cjs
       - name: Upload braid UI screenshots

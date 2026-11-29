@@ -343,3 +343,13 @@ In **Route key**, steer to an edge midpoint or continue along the transported he
 The fully folded preview identifies matching edge parameters. The Klein bottle is immersed. The projective-plane cross-cap has pinch points, and its alternate [Boy surface](https://mathworld.wolfram.com/BoySurface.html) uses the Bryant–Kusner immersion. Less familiar polygon charts use a welded cell diagram. Higher-genus cases keep the polygon and show seam portals with their handle or crosscap count. The live invariants always come from the polygon.
 
 Run `node --test test/quotient-math.test.cjs test/quotient-game.test.cjs` from this directory. The tests check the 25 square and 331 hexagon partial pairings with relative seam signs against independent triangulated meshes, exercise legal surgeries, check that the fold animations never pass the sheet through itself before the seams close, and solve all sixteen levels. Run `node test/quotient-browser.test.cjs` with the same Playwright Chromium installation as the other browser checks.
+
+## Homeomorphism Generator
+
+Open [Homeomorphism Generator](homeomorph.html) from **Explore**: a topologist can’t tell a coffee mug from a donut. Pick a **From** and a **To** shape, or press **Generate** for a random pair with the same number of holes, then play or scrub the morph. Link to a pair with `homeomorph.html?from=mug&to=donut`.
+
+Every shape is a signed distance field with a family that relaxes it into the standard model of its genus: a ball, a donut, or a double or triple donut. A morph relaxes the first shape, cross-fades into the second shape’s standard model and grows the second shape out of it. Within a genus the two models agree, so the morph never cuts or glues. Across genera the cross-fade is where a hole has to be punched or sealed.
+
+Each frame is sampled on a 72³ grid and drawn with surface nets. Its quads bound the union of closed cubes centred on the inside samples, so the checker counts that exact solid. It counts pieces and hollows by flood fill, takes the Euler characteristic of the dual cubical complex, and gets holes as pieces + hollows − χ. A worker checks 81 frames of every morph; the strip under the picture marks any frame that differs from the start.
+
+Run `node --test test/homeomorph.test.cjs` to check the counter on known solids, the mesh’s closure and orientation, each shape’s whole family, and the cross-fade of every same-genus pair. Run `node test/homeomorph-browser.test.cjs` for verdicts, the generator, phone widths, and the no-WebGL and no-worker fallbacks.
