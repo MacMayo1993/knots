@@ -38,7 +38,7 @@ async function run() {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 850 }, reducedMotion: 'reduce' }),
       errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('pageerror', (e) => errors.push(e.stack || e.message));
     page.on('console', (m) => {
       if (m.type() === 'error' && /shader|VALIDATE_STATUS/.test(m.text())) errors.push(m.text());
     });
@@ -71,6 +71,58 @@ async function run() {
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: path.join(screenshots, 'hub.png') });
     }
+    await page.getByRole('link', { name: 'Scramble Threads', exact:true }).click();
+    await page.locator('#scene canvas').waitFor();
+    assert.equal(await get('intact'), '12 / 27');
+    await page.waitForFunction(() => /^\d+$/.test(document.getElementById('cross-count').textContent));
+    assert.equal(await id('graphics').isVisible(), false);
+    await id('timeline').fill('0');
+    assert.equal(await get('intact'), '27 / 27');
+    await id('next').click();
+    assert.equal(await get('intact'), '7 / 27');
+    await id('previous').click();
+    assert.equal(await get('intact'), '27 / 27');
+    await id('word').fill('[{"axis":"depth","sliceIndex":2,"dir":-1}]');
+    await id('apply').click();
+    assert.match(await get('landing'), /F9 and B9/);
+    await id('inverse').click();
+    await page.waitForFunction(() => document.getElementById('progress').textContent==='2 of 2');
+    assert.equal(await get('intact'), '27 / 27');
+    assert.doesNotMatch(await get('travel'), /^0\.0 /);
+    await id('word').fill('Q');
+    await id('apply').click();
+    assert(await id('error').isVisible());
+    assert.equal(await get('intact'), '27 / 27');
+    await id('word').fill("R U R' U' M E S F2");
+    await id('apply').click();
+    await id('solo').check();
+    await id('solo').uncheck();
+    if (screenshots) await page.screenshot({path:path.join(screenshots,'scramble-threads.png')});
+    await id('trefoil').click();
+    assert(await id('solo').isDisabled());
+    assert.equal(new URL(page.url()).searchParams.get('view'),'trefoil');
+    await page.reload();
+    assert.equal(await id('trefoil').getAttribute('aria-pressed'),'true');
+    if (screenshots) await page.screenshot({path:path.join(screenshots,'scramble-trefoil.png')});
+    await id('bundle').click();
+    await id('random').click();
+    assert.equal(await id('timeline').getAttribute('max'),'20');
+    await id('play').click();
+    await page.setViewportSize({ width: 360, height: 800 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth+1));
+    await id('next').click();
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.goto(base+'scramble-threads.html?moves=M+R&step=0&view=trefoil&tile=F3');
+    await id('play').click();
+    await page.waitForFunction(() => document.getElementById('stage-step').textContent.startsWith('Turning'));
+    await id('play').click();
+    await id('timeline').fill('2');
+    await id('pair').selectOption('0');
+    assert.match(await get('stage-pair'), /F1/);
+    await page.waitForFunction(() => /^\d+$/.test(document.getElementById('cross-count').textContent));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.getByRole('link', {name:'All visualizations'}).click();
+    await page.setViewportSize({ width: 1280, height: 850 });
     for (const { href, title } of chapters.flatMap(visualizationsFor).filter(e => e.href.startsWith('atlas/') && e.href.includes('?view='))) {
       await page.getByRole('link', { name: title, exact: true }).click();
       const view = new URL(base + href).searchParams.get('view');
@@ -261,7 +313,7 @@ async function run() {
       };
     });
     const phone = await mobile.newPage();
-    phone.on('pageerror', (e) => errors.push(e.message));
+    phone.on('pageerror', (e) => errors.push(e.stack || e.message));
     for (const p of ['', ...paths.filter((p) => p.startsWith('atlas/'))]) {
       await phone.goto(base + p);
       if (p) await phone.locator('canvas').first().waitFor();
@@ -276,6 +328,11 @@ async function run() {
     await phone.locator('#relax').tap();
     assert.equal(await phone.locator('#amount').inputValue(), '100');
     assert.equal(await phone.locator('#immersion').getAttribute('data-renderer'), 'projection');
+    await phone.goto(base+'scramble-threads.html?moves=F&step=1');
+    await phone.getByText(/3D graphics are unavailable/).waitFor();
+    assert.equal(await phone.locator('#intact').innerText(),'7 / 27');
+    await phone.locator('#previous').tap();
+    assert.equal(await phone.locator('#intact').innerText(),'27 / 27');
     await phone.goto(base + 'pierced-trefoil-cube.html');
     await phone.getByText(/3D graphics enabled/).waitFor();
     assert.equal(await phone.locator('#panel-controls').isVisible(), false);

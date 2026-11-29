@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Scramble Threads · Twisted Toroids</title>
+    <meta
+      name="description"
+      content="Trace the 27 original sticker pairs and their trefoil routes through a WORM³ cube scramble."
+    />
+    <link rel="stylesheet" href="scramble-threads.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./twisted-toroids/vendor/three/three.module.js",
+          "three/addons/": "./twisted-toroids/vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <a href="index.html#chapters">← All visualizations</a
+      ><a id="pair-link" href="pierced-trefoil-cube.html?view=stickers">Solved trefoil cube</a>
+    </header>
+    <main>
+      <section class="intro">
+        <h1>Scramble threads</h1>
+        <p>
+          Follow the original sticker pairs through a WORM³ scramble. Drag the cube to see where the threads
+          pass.
+        </p>
+      </section>
+      <section id="stage" aria-label="Interactive cube">
+        <div id="scene"></div>
+        <p id="graphics" role="status">Enable JavaScript and WebGL 2 to see the cube.</p>
+        <div class="stage-caption"><span id="stage-pair"></span><span id="stage-step"></span></div>
+      </section>
+      <section class="panel" aria-label="Scramble controls">
+        <div class="modes" role="group" aria-label="View">
+          <button id="bundle" aria-pressed="true">Pair threads</button
+          ><button id="trefoil" aria-pressed="false">Trefoil route</button>
+        </div>
+        <div class="field">
+          <label for="pair">Original sticker pair</label
+          ><select id="pair"></select>
+        </div>
+        <label class="check"><input id="solo" type="checkbox" /> Isolate selected pair</label>
+        <p class="note" id="model-note"></p>
+        <div class="readings">
+          <div><span>Pairs still opposite</span><strong id="intact">27 / 27</strong></div>
+          <div><span>Sticker travel</span><strong id="travel">0.0 widths</strong></div>
+        </div>
+        <p class="note" id="crossing-info">Projected self-crossings · <strong id="cross-count">—</strong></p>
+        <p class="positions" id="landing" aria-live="polite"></p>
+        <div class="field">
+          <label for="timeline">Replay <output id="progress"></output></label
+          ><input id="timeline" type="range" min="0" max="4" value="0" step="1" />
+        </div>
+        <div class="transport">
+          <button id="previous" aria-label="Previous turn">Previous</button><button id="play">Play</button
+          ><button id="next" aria-label="Next turn">Next</button>
+        </div>
+        <div class="field">
+          <label for="word">Move sequence</label
+          ><textarea id="word" rows="2" spellcheck="false" aria-describedby="word-help"></textarea>
+          <p class="note" id="word-help">
+            Enter face or middle turns, or paste a WORM³ move list as JSON. Up to 64 quarter-turns.
+          </p>
+        </div>
+        <div class="actions">
+          <button id="apply">Apply moves</button><button id="random">New WORM³ scramble</button>
+        </div>
+        <button class="inverse" id="inverse">Play inverse from this step</button>
+        <p id="error" role="alert" hidden></p>
+        <details>
+          <summary>How to read the model</summary>
+          <p>
+            Read outward from the small solved core. Each shell records the next turn. The gold thread joins
+            two stickers that started opposite each other. Their positions at every completed turn come from
+            the game.
+          </p>
+          <p>
+            Sticker travel adds the distances traveled by all sticker centers in the game’s rigid turns, in
+            cube widths. Reversing a move adds travel even when it restores every pair.
+          </p>
+          <p>
+            The crossing count is measured on the selected thread or trefoil after playback pauses. Orbit to
+            compare projections. The count omits tangencies and exact vertex hits in the sampled diagram.
+          </p>
+          <p>
+            The closed route deforms the original trefoil without cutting it. Its knot type stays fixed. The
+            interior threads are constructed paths, and their visible crossings depend on your view.
+          </p>
+        </details>
+      </section>
+    </main>
+    <script type="module" src="scramble-ui.mjs"></script>
+  </body>
+</html>
