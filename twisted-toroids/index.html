@@ -738,7 +738,7 @@ h2 {
 
       <fieldset class="explore-tools" data-tab="explore">
         <legend>Explore</legend>
-        <a class="sailor-explore-link" href="quotient.html"><span aria-hidden="true">◇</span><span><strong>Quotient Space</strong><small>Pair polygon edges, fold surfaces, and route a chiral key through seams.</small></span><span aria-hidden="true">↗</span></a>
+        <a class="sailor-explore-link" id="quotientLink" href="quotient.html"><span aria-hidden="true">◇</span><span><strong>Quotient Space</strong><small>Pair polygon edges, fold surfaces, and route a chiral key through seams.</small></span><span aria-hidden="true">↗</span></a>
         <a class="sailor-explore-link" href="sailor.html" id="sailorBookLink"><span aria-hidden="true">⚓</span><span><strong>Sailor’s Knot Book</strong><small>Five boating knots. Follow the rope, then rewind to a torus.</small></span><span aria-hidden="true">↗</span></a>
         <details id="cutLabDetails">
           <summary>Try different cuts</summary>
@@ -1032,6 +1032,7 @@ h2 {
 <script src="relax.js"></script>
 <script src="braid-studio.js"></script>
 <script src="explore.js"></script>
+<script>document.getElementById('quotientLink').addEventListener('click',function(){try{sessionStorage.setItem('twisted-toroids-quotient-return',location.href);}catch(_){}});</script>
 <script>document.getElementById('sailorBookLink').addEventListener('click',function(){try{sessionStorage.setItem('twisted-toroids-book-return',location.href);}catch(_){}});</script>
 <script src="game.js"></script>
 <script src="game-ui.js"></script>

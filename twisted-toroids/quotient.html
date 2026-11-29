@@ -1,31 +1,168 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f5ef"><meta name="description" content="Build surfaces by pairing polygon edges. Fold a torus, transport a chiral key, and cut and reglue a Klein bottle.">
-<title>Quotient Space · Twisted Toroids</title>
-<link rel="icon" href="icons/icon-192.png" type="image/png"><link rel="stylesheet" href="quotient.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
-<script src="meshkit.js" defer></script><script type="module" src="quotient-ui.js"></script>
-</head>
-<body>
-<a class="skip" href="#workspace">Skip to workspace</a>
-<header class="mast"><a class="back" href="index.html"><span aria-hidden="true">←</span> Twisted Toroids</a><nav aria-label="Workspace"><button id="sandboxTab" aria-pressed="true">Sandbox</button><button id="campaignTab" aria-pressed="false">Campaign <span id="progress">0/16</span></button></nav></header>
-<main>
-<div class="intro"><div><h1>Quotient Space<span>.</span></h1><p>Pair the edges of a polygon to build a surface.</p></div><div class="preset" id="presetBox"><label for="preset">Load a surface</label><select id="preset"></select></div></div>
-<section class="challenge" id="challenge" hidden><div><div id="actName" class="overline"></div><h2 id="goalTitle"></h2><p id="brief"></p></div><div class="challenge-actions"><label class="sr" for="level">Campaign level</label><select id="level"></select><button id="hint" class="quiet">Get a hint</button></div></section>
-<div class="workspace" id="workspace">
-<section class="panel editor"><header class="panel-title"><div><span class="key-icon" aria-hidden="true">◇</span><h2>Fundamental polygon</h2></div><label class="sr" for="sides">Polygon sides</label><select id="sides"><option value="4">4 sides</option><option value="6">6 sides</option><option value="8">8 sides</option></select></header>
-<div class="paper"><svg id="polygon" viewBox="0 0 420 300" role="group" aria-label="Polygon edges, arrows and corners"></svg></div>
-<div class="editor-controls"><div class="tools" role="group" aria-label="Editor tool"><button data-mode="build" aria-pressed="true">Pair edges</button><button data-mode="route" aria-pressed="false">Route key</button><button data-mode="surgery" aria-pressed="false">Cut &amp; reglue</button></div><p id="toolHelp"></p><div id="context"></div></div>
-</section>
-<section class="panel viewer"><header class="panel-title"><div><span class="key-icon" aria-hidden="true">◎</span><h2>Surface preview</h2></div><div><select id="projectiveModel" aria-label="Projective plane model" hidden><option value="crosscap">Cross-cap</option><option value="boy">Boy’s surface</option></select><button class="icon-btn" id="viewReset" aria-label="Reset camera" title="Reset camera">⟲</button></div></header>
-<div class="stage" id="stage"><canvas id="model" aria-label="Three-dimensional fold preview"></canvas><div id="fallback" hidden></div><div class="model-caption"><strong id="modelName">Torus</strong><span id="modelNote">Drag to rotate</span></div></div>
-<div class="fold-controls"><div class="fold-top"><label for="fold">Fold</label><output id="percent" for="fold">100%</output></div><div class="fold-row"><button id="animate" aria-label="Animate fold" aria-pressed="false" title="Play or pause fold">▷</button><input id="fold" type="range" min="0" max="100" value="100" aria-label="Fold progress"></div><div class="fold-scale"><span>Flat sheet</span><span id="foldEnd">Welded surface</span></div></div>
-</section></div>
-<section class="readout" aria-label="Surface invariants"><div class="wordbox"><span class="overline">Boundary word</span><div id="word"></div></div><div id="stats" class="stats"></div></section>
-<details class="inspection" id="inspection"><summary>Inspect the identification</summary><p id="vertices"></p><p id="boundary"></p><p id="meshCheck"></p></details>
-<div class="commands"><div><button id="undo" class="quiet">↶ Undo</button><button id="restart" class="quiet">Reset</button></div><div id="checking" hidden><button id="check" class="primary">Check solution</button><button id="next" class="primary" hidden>Next level →</button></div></div>
-<p id="feedback" role="status" aria-live="polite"></p>
-<details class="guide"><summary>How to read the gluing</summary><div><p>Read edges counterclockwise from edge 1. Equal letters are glued arrow to arrow. An inverse letter has its arrow opposite the boundary direction. A lone letter is pending and acts as a free edge until its partner is chosen.</p><p>V counts corner classes, E counts distinct edges, and F counts faces. For this single polygon, χ = V − E + 1. A reversing seam changes a traveler’s handedness. On a closed orientable surface, χ = 2 − 2g.</p><p>A rotation of a tube end gives a torus. Reflect that end before gluing and the result is a Klein bottle. The handed key distinguishes the two by traveling once around the tube.</p><p>Use Tab and Enter to activate edges or arrows. In the sandbox, Z undoes an edit. Cross-cap pictures have pinch points. Portals and labeled cell diagrams show the identifications when a standard folding chart is unavailable.</p></div></details>
-</main></body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f5ef" />
+    <meta
+      name="description"
+      content="Build surfaces by pairing polygon edges. Fold a torus, transport a chiral key, and cut and reglue a Klein bottle."
+    />
+    <title>Quotient Space · Twisted Toroids</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png" />
+    <link rel="stylesheet" href="quotient.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+    </script>
+    <script src="meshkit.js" defer></script>
+    <script type="module" src="quotient-ui.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#workspace">Skip to workspace</a>
+    <header class="mast">
+      <a class="back" href="index.html"><span aria-hidden="true">←</span> Twisted Toroids</a>
+      <nav aria-label="Workspace">
+        <button id="sandboxTab" aria-pressed="true">Sandbox</button
+        ><button id="campaignTab" aria-pressed="false">Campaign <span id="progress">0/16</span></button>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Quotient Space<span>.</span></h1>
+          <p>Pair the edges of a polygon to build a surface.</p>
+        </div>
+        <div class="preset" id="presetBox">
+          <label for="preset">Load a surface</label
+          ><select id="preset"></select>
+        </div>
+      </div>
+      <section class="challenge" id="challenge" hidden>
+        <div>
+          <div id="actName" class="overline"></div>
+          <h2 id="goalTitle"></h2>
+          <p id="brief"></p>
+        </div>
+        <div class="challenge-actions">
+          <label class="sr" for="level">Campaign level</label
+          ><select id="level"></select
+          ><button id="hint" class="quiet">Get a hint</button>
+        </div>
+      </section>
+      <div class="workspace" id="workspace">
+        <section class="panel editor">
+          <header class="panel-title">
+            <div>
+              <span class="key-icon" aria-hidden="true">◇</span>
+              <h2>Fundamental polygon</h2>
+            </div>
+            <label class="sr" for="sides">Polygon sides</label
+            ><select id="sides">
+              <option value="4">4 sides</option>
+              <option value="6">6 sides</option>
+              <option value="8">8 sides</option>
+            </select>
+          </header>
+          <div class="paper">
+            <svg
+              id="polygon"
+              viewBox="0 0 420 300"
+              role="group"
+              aria-label="Polygon edges, arrows and corners"
+            ></svg>
+          </div>
+          <div class="editor-controls">
+            <div class="tools" role="group" aria-label="Editor tool">
+              <button data-mode="build" aria-pressed="true">Pair edges</button
+              ><button data-mode="route" aria-pressed="false">Route key</button
+              ><button data-mode="surgery" aria-pressed="false">Cut &amp; reglue</button>
+            </div>
+            <p id="toolHelp"></p>
+            <div id="context"></div>
+          </div>
+        </section>
+        <section class="panel viewer">
+          <header class="panel-title">
+            <div>
+              <span class="key-icon" aria-hidden="true">◎</span>
+              <h2>Surface preview</h2>
+            </div>
+            <div>
+              <select id="projectiveModel" aria-label="Projective plane model" hidden>
+                <option value="crosscap">Cross-cap</option>
+                <option value="boy">Boy’s surface</option></select
+              ><button class="icon-btn" id="viewReset" aria-label="Reset camera" title="Reset camera">
+                ⟲
+              </button>
+            </div>
+          </header>
+          <div class="stage" id="stage">
+            <canvas id="model" aria-label="Three-dimensional fold preview"></canvas>
+            <div id="fallback" hidden></div>
+            <div class="model-caption">
+              <strong id="modelName">Torus</strong><span id="modelNote">Drag to rotate</span>
+            </div>
+          </div>
+          <div class="fold-controls">
+            <div class="fold-top">
+              <label for="fold">Fold</label><output id="percent" for="fold">100%</output>
+            </div>
+            <div class="fold-row">
+              <button id="animate" aria-label="Animate fold" aria-pressed="false" title="Play or pause fold">
+                ▷</button
+              ><input id="fold" type="range" min="0" max="100" value="100" aria-label="Fold progress" />
+            </div>
+            <div class="fold-scale"><span>Flat sheet</span><span id="foldEnd">Welded surface</span></div>
+          </div>
+        </section>
+      </div>
+      <section class="readout" aria-label="Surface invariants">
+        <div class="wordbox">
+          <span class="overline">Boundary word</span>
+          <div id="word"></div>
+        </div>
+        <div id="stats" class="stats"></div>
+      </section>
+      <details class="inspection" id="inspection">
+        <summary>Inspect the identification</summary>
+        <p id="vertices"></p>
+        <p id="boundary"></p>
+        <p id="meshCheck"></p>
+      </details>
+      <div class="commands">
+        <div>
+          <button id="undo" class="quiet">↶ Undo</button><button id="restart" class="quiet">Reset</button>
+        </div>
+        <div id="checking" hidden>
+          <button id="check" class="primary">Check solution</button
+          ><button id="next" class="primary" hidden>Next level →</button>
+        </div>
+      </div>
+      <p id="feedback" role="status" aria-live="polite"></p>
+      <details class="guide">
+        <summary>How to read the gluing</summary>
+        <div>
+          <p>
+            Read edges counterclockwise from edge 1. Equal letters are glued arrow to arrow. An inverse letter
+            has its arrow opposite the boundary direction. A lone letter is pending and acts as a free edge
+            until its partner is chosen.
+          </p>
+          <p>
+            V counts corner classes, E counts distinct edges, and F counts faces. For this single polygon, χ =
+            V − E + 1. A reversing seam changes a traveler’s handedness. On a closed orientable surface, χ = 2
+            − 2g.
+          </p>
+          <p>
+            A rotation of a tube end gives a torus. Reflect that end before gluing and the result is a Klein
+            bottle. The handed key distinguishes the two by traveling once around the tube.
+          </p>
+          <p>
+            Use Tab and Enter to activate edges or arrows. In the sandbox, Z undoes an edit. Cross-cap
+            pictures have pinch points. Portals and labeled cell diagrams show the identifications when a
+            standard folding chart is unavailable.
+          </p>
+        </div>
+      </details>
+    </main>
+  </body>
+</html>
