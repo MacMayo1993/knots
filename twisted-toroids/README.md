@@ -331,3 +331,15 @@ reversible routes, and component counts. `node test/sailor-browser.test.cjs`
 checks actual rendering with WebGL disabled, playback, bookmarks, keyboard and
 pointer cancellation, hash navigation, blocked storage, and layouts from 320 px
 to desktop. Both run in CI alongside the existing lab checks.
+
+## Quotient Space
+
+Open [Quotient Space](quotient.html) from **Explore**. Click an edge to cycle its seam letter and click the inner arrow to reverse its sign. Equal signs on a matched pair reverse the traveler's handedness. A single unmatched letter is provisionally a free edge. The surface readout updates after every move.
+
+A rotating end gluing of a tube is a special case. Write the angular coordinate as `u mod 1` and the length coordinate as `t ∈ [0,1]`. For the seam `(u,1) ~ (u + α,0)`, the shear `(u,t) ↦ (u + αt,t)` identifies the quotient with the ordinary torus. Replacing the rotation by a reflection gives the Klein bottle. The polygon words record this distinction. Different twist angles may still give different marked stripes on the same underlying surface.
+
+In **Route key**, steer to an edge midpoint or continue along the transported heading. Steer back to the central lock to close the route. In **Cut & reglue**, choose two numbered corners and a paired seam with one copy on each side. The new diagonal replaces the merged seam. Progress in the sixteen campaign levels is saved in the browser. Link to an individual level with `quotient.html?level=15`.
+
+The fully folded preview identifies matching edge parameters. The Klein bottle is immersed. The projective-plane cross-cap has pinch points, and its alternate [Boy surface](https://mathworld.wolfram.com/BoySurface.html) uses the Bryant–Kusner immersion. Less familiar polygon charts use a welded cell diagram. Higher-genus cases keep the polygon and show seam portals with their handle or crosscap count. The live invariants always come from the polygon.
+
+Run `node --test test/quotient-math.test.cjs test/quotient-game.test.cjs` from this directory. The tests check the 25 square and 331 hexagon partial pairings with relative seam signs against independent triangulated meshes, exercise legal surgeries, and solve all sixteen levels. Run `node test/quotient-browser.test.cjs` with the same Playwright Chromium installation as the other browser checks.
