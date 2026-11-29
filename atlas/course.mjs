@@ -135,6 +135,9 @@ export function visualizationsFor(topic) {
     }));
   }
   const entries = [{ href: topic.path, title: topic.lab, summary: topic.summary }];
+  if (topic.path === 'atlas/classification.html') {
+    entries.push({ href: 'twisted-toroids/homeomorph.html', title: 'Homeomorphism Generator', summary: 'Morph a coffee mug into a donut, and watch a ball fail to become one.' });
+  }
   if (topic.path === 'twisted-toroids/index.html') {
     entries.push(
       { href: 'pierced-trefoil-cube.html', title: 'Pierced Trefoil Cube', summary: 'Follow a trefoil through the six face centers of a cube. Change the torus radius or look down the cube’s diagonal to see the symmetry.' },
