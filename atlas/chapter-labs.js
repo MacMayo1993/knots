@@ -617,7 +617,16 @@ root.addEventListener('input', (e) => {
   render();
 });
 if (el('topic')) {
-  el('topic').onchange = changeTopic;
+  const select = el('topic');
+  const url = new URL(window.location.href);
+  const requested = url.searchParams.get('view');
+  if ([...select.options].some(option => option.value === requested)) select.value = requested;
+  select.onchange = () => {
+    const current = new URL(window.location.href);
+    current.searchParams.set('view', select.value);
+    history.replaceState(null, '', current);
+    changeTopic();
+  };
   changeTopic();
 } else render();
 new ResizeObserver(render).observe(canvas);

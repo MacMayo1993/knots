@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pierced (3,2) Trefoil &amp; Rubik's Cube Antipodal Centers</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: rgba(15, 19, 28, 0.86);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #131a29 0%, var(--bg) 75%);
+      color: var(--text);
+      font-family: var(--mono);
+      user-select: none;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+    }
+
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 330px;
+      max-width: calc(100vw - 32px);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+
+    .hud h1 {
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+
+    .hud .sub {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .section {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .label-row strong {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    button {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    button:hover {
+      border-color: rgba(56, 189, 248, 0.6);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    button.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    button.full {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      margin-top: 8px;
+      color: var(--text);
+    }
+
+    .toggle-row input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .cycle-pill {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      font-size: 10.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .cycle-pill span.hi { color: var(--accent); font-weight: 600; }
+    .cycle-pill span.lo { color: var(--accent-2); font-weight: 600; }
+
+    .legend {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 10.5px;
+      color: var(--muted);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .back { display: inline-block; color: #7dd3fc; font-size: 12px; margin-bottom: 6px; }
+    #render-status { font-size: 13px; line-height: 1.5; }
+    #toggle-controls, html:not(.ready) #panel-controls { display: none; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid #fcd34d; outline-offset: 2px; }
+    @media (max-width: 700px), (max-height: 650px) {
+      .hud { top: 8px; left: 8px; width: min(330px, calc(100vw - 16px)); padding: 10px 12px; }
+      .hud h1 { margin: 0; }
+      .ready #toggle-controls { display: block; position: absolute; right: 9px; top: 9px; }
+      .hud #panel-controls { display: none; }
+      .hud.open #panel-controls { display: block; overflow-y: auto; max-height: 46dvh; margin-top: 10px; }
+      .legend { left: 8px; bottom: 8px; right: 8px; width: fit-content; gap: 4px 8px; padding: 6px 8px; pointer-events: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <aside class="hud">
+    <a class="back" href="./#chapters">← All visualizations</a>
+    <h1>Pierced Trefoil Cube</h1>
+    <p id="render-status" role="status">This 3D visualization requires JavaScript and WebGL 2.</p>
+    <button id="toggle-controls" aria-expanded="false" aria-controls="panel-controls">Controls</button>
+    <div id="panel-controls">
+      <p class="sub">
+        Follow a (3,2) trefoil through the cube’s six face centers. Change the minor radius and the knot still passes through all six.
+      </p>
+
+      <div class="btn-group">
+        <button id="btn-trefoil" class="active" aria-pressed="true">T(3,2) Trefoil</button>
+        <button id="btn-equators" aria-pressed="false">Three intersecting equators</button>
+      </div>
+
+      <div class="section">
+        <div class="label-row">
+          <label for="r-slider">Torus minor radius (r)</label>
+          <strong id="r-val">0.34</strong>
+        </div>
+        <input id="r-slider" type="range" min="0.16" max="0.46" step="0.01" value="0.34" />
+        <div class="label-row" style="margin-top: 4px;">
+          <span>Major radius (R)</span>
+          <strong id="R-val">0.58</strong>
+        </div>
+      </div>
+
+      <div class="section">
+        <label class="toggle-row">
+          <span>Show Reference Torus</span>
+          <input id="chk-torus" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Show Antipodal Axes (x,y,z)</span>
+          <input id="chk-axes" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Show Cube Frame &amp; Portals</span>
+          <input id="chk-cube" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Animate Tracer Beads</span>
+          <input id="chk-anim" type="checkbox" checked />
+        </label>
+      </div>
+
+      <div class="section">
+        <button id="btn-diag" class="full">Look Down (1,1,1) Diagonal</button>
+        <button id="btn-iso" class="full">Reset 3/4 Perspective</button>
+      </div>
+
+      <div class="cycle-pill" id="cycle-info">
+        <strong>Six face-center visits</strong><br />
+        <span class="hi">+X</span> &rarr; <span class="lo">-Z</span> &rarr;
+        <span class="hi">+Z</span> &rarr; <span class="lo">-Y</span> &rarr;
+        <span class="hi">+Y</span> &rarr; <span class="lo">-X</span> &rarr;
+        <span class="hi">+X</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="legend">
+    <span class="swatch"><i class="dot" style="background:#ef4444"></i>+X Red / -X Orange</span>
+    <span class="swatch"><i class="dot" style="background:#22c55e"></i>+Y Green / -Y Blue</span>
+    <span class="swatch"><i class="dot" style="background:#f8fafc"></i>+Z White / -Z Yellow</span>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./twisted-toroids/vendor/three/three.module.js",
+        "three/addons/": "./twisted-toroids/vendor/three/addons/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const status = document.getElementById('render-status');
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Trefoil and cube in three dimensions');
+    const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
+    if (context) {
+      start(new THREE.WebGLRenderer({ canvas, context, antialias: true, alpha: true }));
+      status.hidden = true;
+      document.documentElement.classList.add('ready');
+    } else {
+      status.textContent = 'The cube needs WebGL 2. Open this page in a browser with 3D graphics enabled.';
+    }
+
+    function start(renderer) {
+      const wrap = document.getElementById('canvas-wrap');
+      const panelToggle = document.getElementById('toggle-controls');
+      panelToggle.addEventListener('click', () => {
+        const open = document.querySelector('.hud').classList.toggle('open');
+        panelToggle.setAttribute('aria-expanded', String(open));
+      });
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(3.6, 2.7, 3.8);
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.1;
+      wrap.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+      keyLight.position.set(5, 7, 6);
+      scene.add(keyLight);
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.8);
+      rimLight.position.set(-6, -4, -5);
+      scene.add(rimLight);
+
+      // Orthonormal frame aligned to the (1,1,1) space diagonal
+      const a = 1.0; // Cube half-size
+      const wAxis = new THREE.Vector3(1, 1, 1).normalize();
+      const uAxis = new THREE.Vector3(2, -1, -1).normalize();
+      const vAxis = new THREE.Vector3().crossVectors(wAxis, uAxis).normalize();
+
+      const R_CYL_TARGET = a * Math.sqrt(2 / 3);
+      const R_Z = a * Math.sqrt(2 / 3);
+
+      function trefoilPoint(t, minorR) {
+        const majorR = R_CYL_TARGET - minorR / Math.SQRT2;
+        const phi = 2 * t;
+        const alpha = Math.PI / 4 - 3 * t;
+        const rc = majorR + minorR * Math.cos(alpha);
+        const zc = R_Z * Math.sin(alpha);
+        return new THREE.Vector3()
+          .addScaledVector(uAxis, rc * Math.cos(phi))
+          .addScaledVector(vAxis, rc * Math.sin(phi))
+          .addScaledVector(wAxis, zc);
+      }
+
+      class PiercedTrefoilCurve extends THREE.Curve {
+        constructor(minorR) {
+          super();
+          this.minorR = minorR;
+        }
+        getPoint(u, optionalTarget = new THREE.Vector3()) {
+          const pt = trefoilPoint(u * Math.PI * 2, this.minorR);
+          return optionalTarget.copy(pt);
+        }
+      }
+
+      // Groups
+      const cubeGroup = new THREE.Group();
+      const axesGroup = new THREE.Group();
+      const trefoilGroup = new THREE.Group();
+      const equatorsGroup = new THREE.Group();
+      const torusGroup = new THREE.Group();
+      scene.add(cubeGroup, axesGroup, trefoilGroup, equatorsGroup, torusGroup);
+
+      // 1. Rubik's Cube wireframe + 6 open portal center tiles
+      const boxEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(2 * a, 2 * a, 2 * a));
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 });
+      cubeGroup.add(new THREE.LineSegments(boxEdges, edgeMat));
+
+      const cubeGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(2 * a, 2 * a, 2 * a),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x1e293b,
+          transparent: true,
+          opacity: 0.1,
+          roughness: 0.25,
+          depthWrite: false
+        })
+      );
+      cubeGroup.add(cubeGlass);
+
+      const faces = [
+        { label: '+X', pos: [a, 0, 0],  normal: [1, 0, 0],  color: 0xef4444 }, // Red
+        { label: '-X', pos: [-a, 0, 0], normal: [-1, 0, 0], color: 0xf97316 }, // Orange
+        { label: '+Y', pos: [0, a, 0],  normal: [0, 1, 0],  color: 0x22c55e }, // Green
+        { label: '-Y', pos: [0, -a, 0], normal: [0, -1, 0], color: 0x3b82f6 }, // Blue
+        { label: '+Z', pos: [0, 0, a],  normal: [0, 0, 1],  color: 0xf8fafc }, // White
+        { label: '-Z', pos: [0, 0, -a], normal: [0, 0, -1], color: 0xfacc15 }, // Yellow
+      ];
+
+      const ringGeo = new THREE.RingGeometry(0.11, 0.28, 32);
+      const pinGeo = new THREE.SphereGeometry(0.042, 16, 16);
+
+      faces.forEach((f) => {
+        const n = new THREE.Vector3(...f.normal);
+        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+
+        // Open portal tile frame
+        const tile = new THREE.Mesh(
+          ringGeo,
+          new THREE.MeshStandardMaterial({
+            color: f.color,
+            emissive: f.color,
+            emissiveIntensity: 0.22,
+            side: THREE.DoubleSide,
+            roughness: 0.35
+          })
+        );
+        tile.position.set(...f.pos).addScaledVector(n, 0.002);
+        tile.quaternion.copy(q);
+        cubeGroup.add(tile);
+
+        // Exact center piercing marker
+        const pin = new THREE.Mesh(
+          pinGeo,
+          new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            emissive: f.color,
+            emissiveIntensity: 0.6
+          })
+        );
+        pin.position.set(...f.pos);
+        cubeGroup.add(pin);
+      });
+
+      // 2. Antipodal Axes + (1,1,1) Diagonal
+      function addAxisLine(p1, p2, color, opacity = 0.6) {
+        const geo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(...p1),
+          new THREE.Vector3(...p2)
+        ]);
+        const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+        axesGroup.add(new THREE.Line(geo, mat));
+      }
+      addAxisLine([-1.3, 0, 0], [1.3, 0, 0], 0xf97316, 0.55);
+      addAxisLine([0, -1.3, 0], [0, 1.3, 0], 0x22c55e, 0.55);
+      addAxisLine([0, 0, -1.3], [0, 0, 1.3], 0xe2e8f0, 0.55);
+      addAxisLine([-1.45, -1.45, -1.45], [1.45, 1.45, 1.45], 0x38bdf8, 0.4);
+
+      // 3. Pierced Trefoil Mesh + Reference Torus (rebuildable on slider change)
+      let trefoilMesh = null;
+      let torusMesh = null;
+      let currentMinorR = 0.34;
+
+      const trefoilMat = new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0c4a6e,
+        emissiveIntensity: 0.35,
+        metalness: 0.25,
+        roughness: 0.22,
+        clearcoat: 0.8
+      });
+
+      const torusMat = new THREE.MeshPhysicalMaterial({
+        color: 0x94a3b8,
+        transparent: true,
+        opacity: 0.16,
+        roughness: 0.35,
+        side: THREE.DoubleSide,
+        wireframe: false,
+        depthWrite: false
+      });
+
+      function buildEllipticalTorusGeometry(minorR, segU = 96, segV = 48) {
+        const majorR = R_CYL_TARGET - minorR / Math.SQRT2;
+        const positions = [];
+        const indices = [];
+
+        for (let i = 0; i <= segU; i++) {
+          const phi = (i / segU) * Math.PI * 2;
+          const cosPhi = Math.cos(phi);
+          const sinPhi = Math.sin(phi);
+          for (let j = 0; j <= segV; j++) {
+            const alpha = (j / segV) * Math.PI * 2;
+            const rc = majorR + minorR * Math.cos(alpha);
+            const zc = R_Z * Math.sin(alpha);
+            const p = new THREE.Vector3()
+              .addScaledVector(uAxis, rc * cosPhi)
+              .addScaledVector(vAxis, rc * sinPhi)
+              .addScaledVector(wAxis, zc);
+            positions.push(p.x, p.y, p.z);
+          }
+        }
+
+        for (let i = 0; i < segU; i++) {
+          for (let j = 0; j < segV; j++) {
+            const aIdx = i * (segV + 1) + j;
+            const bIdx = (i + 1) * (segV + 1) + j;
+            const cIdx = (i + 1) * (segV + 1) + (j + 1);
+            const dIdx = i * (segV + 1) + (j + 1);
+            indices.push(aIdx, bIdx, dIdx, bIdx, cIdx, dIdx);
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function rebuildTrefoil(minorR) {
+        currentMinorR = minorR;
+        const majorR = R_CYL_TARGET - minorR / Math.SQRT2;
+        document.getElementById('r-val').textContent = minorR.toFixed(2);
+        document.getElementById('R-val').textContent = majorR.toFixed(2);
+
+        if (trefoilMesh) {
+          trefoilGroup.remove(trefoilMesh);
+          trefoilMesh.geometry.dispose();
+        }
+        const curve = new PiercedTrefoilCurve(minorR);
+        const tubeGeo = new THREE.TubeGeometry(curve, 320, 0.052, 20, true);
+        trefoilMesh = new THREE.Mesh(tubeGeo, trefoilMat);
+        trefoilGroup.add(trefoilMesh);
+
+        if (torusMesh) {
+          torusGroup.remove(torusMesh);
+          torusMesh.geometry.dispose();
+        }
+        torusMesh = new THREE.Mesh(buildEllipticalTorusGeometry(minorR), torusMat);
+        torusGroup.add(torusMesh);
+      }
+
+      rebuildTrefoil(currentMinorR);
+
+      // Tracer beads along the trefoil
+      const beadGeo = new THREE.SphereGeometry(0.082, 20, 20);
+      const beads = [0, 1 / 3, 2 / 3].map((offset) => {
+        const m = new THREE.Mesh(
+          beadGeo,
+          new THREE.MeshStandardMaterial({
+            color: 0xfde047,
+            emissive: 0xf59e0b,
+            emissiveIntensity: 0.75
+          })
+        );
+        m.userData.offset = offset;
+        trefoilGroup.add(m);
+        return m;
+      });
+
+      // 4. Contrast Mode: Three intersecting great circles
+      const equatorsConfigs = [
+        { rot: [0, 0, 0],            color: 0x38bdf8, r: 1.0 }, // XY plane
+        { rot: [Math.PI / 2, 0, 0],  color: 0xf59e0b, r: 1.0 }, // XZ plane
+        { rot: [0, Math.PI / 2, 0],  color: 0x22c55e, r: 1.0 }, // YZ plane
+      ];
+      equatorsConfigs.forEach((cfg) => {
+        const geo = new THREE.TorusGeometry(cfg.r, 0.048, 20, 128);
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: cfg.color,
+          emissive: cfg.color,
+          emissiveIntensity: 0.2,
+          roughness: 0.25,
+          metalness: 0.2
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.rotation.set(...cfg.rot);
+        equatorsGroup.add(mesh);
+      });
+      equatorsGroup.visible = false;
+
+      // UI Bindings
+      let mode = 'trefoil';
+      let animateBeads = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('chk-anim').checked = animateBeads;
+      let cameraLerpTarget = null;
+
+      const btnTrefoil = document.getElementById('btn-trefoil');
+      const btnEquators = document.getElementById('btn-equators');
+      const cycleInfo = document.getElementById('cycle-info');
+      const rSlider = document.getElementById('r-slider');
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        const isTrefoil = mode === 'trefoil';
+        btnTrefoil.setAttribute('aria-pressed', String(isTrefoil));
+        btnEquators.setAttribute('aria-pressed', String(!isTrefoil));
+        canvas.setAttribute('aria-label', isTrefoil ? 'Trefoil and cube in three dimensions' : 'Three intersecting equators in the cube');
+        btnTrefoil.classList.toggle('active', isTrefoil);
+        btnEquators.classList.toggle('active', !isTrefoil);
+        trefoilGroup.visible = isTrefoil;
+        torusGroup.visible = isTrefoil && document.getElementById('chk-torus').checked;
+        equatorsGroup.visible = !isTrefoil;
+        rSlider.disabled = !isTrefoil;
+        cycleInfo.innerHTML = isTrefoil
+          ? '<strong>Six face-center visits</strong><br /><span class="hi">+X</span> &rarr; <span class="lo">-Z</span> &rarr; <span class="hi">+Z</span> &rarr; <span class="lo">-Y</span> &rarr; <span class="hi">+Y</span> &rarr; <span class="lo">-X</span> &rarr; <span class="hi">+X</span>'
+          : '<strong>Three intersecting equators</strong><br />Each pair meets at two opposite face centers. The linking number requires disjoint loops.';
+      }
+
+      btnTrefoil.addEventListener('click', () => setMode('trefoil'));
+      btnEquators.addEventListener('click', () => setMode('equators'));
+
+      rSlider.addEventListener('input', (e) => rebuildTrefoil(parseFloat(e.target.value)));
+
+      document.getElementById('chk-torus').addEventListener('change', (e) => {
+        torusGroup.visible = e.target.checked && mode === 'trefoil';
+      });
+      document.getElementById('chk-axes').addEventListener('change', (e) => {
+        axesGroup.visible = e.target.checked;
+      });
+      document.getElementById('chk-cube').addEventListener('change', (e) => {
+        cubeGroup.visible = e.target.checked;
+      });
+      document.getElementById('chk-anim').addEventListener('change', (e) => {
+        animateBeads = e.target.checked;
+      });
+
+      document.getElementById('btn-diag').addEventListener('click', () => {
+        cameraLerpTarget = new THREE.Vector3(1, 1, 1).normalize().multiplyScalar(5.4);
+      });
+      document.getElementById('btn-iso').addEventListener('click', () => {
+        cameraLerpTarget = new THREE.Vector3(3.6, 2.7, 3.8);
+      });
+
+      controls.addEventListener('start', () => { cameraLerpTarget = null; });
+
+      function resize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        // Keep the same field of view along the shorter screen dimension.
+        const halfField = THREE.MathUtils.degToRad(21);
+        camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(halfField) / Math.min(1, camera.aspect)));
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      // Animation loop
+      let phase = 0;
+      let lastFrame = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastFrame) / 1000, 0.05);
+        lastFrame = now;
+
+        if (mode === 'trefoil') {
+          if (animateBeads) phase = (phase + dt * 0.14) % 1;
+          beads.forEach((b) => {
+            const u = (phase + b.userData.offset) % 1;
+            b.position.copy(trefoilPoint(u * Math.PI * 2, currentMinorR));
+          });
+        }
+
+        if (cameraLerpTarget) {
+          camera.position.lerp(cameraLerpTarget, 0.08);
+          if (camera.position.distanceTo(cameraLerpTarget) < 0.02) {
+            camera.position.copy(cameraLerpTarget);
+            cameraLerpTarget = null;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate(performance.now());
+    }
+  </script>
+</body>
+</html>

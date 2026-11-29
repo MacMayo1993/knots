@@ -45,29 +45,72 @@ async function run() {
     const id = (name) => page.locator('#' + name),
       get = async (idName) => (await id(idName).textContent()) || '';
     await page.goto(base);
-    const { chapters } = await import('../../atlas/course.mjs');
-    const topics = page.locator('#chapters section');
+    const { chapters, visualizationsFor } = await import('../../atlas/course.mjs');
+    const topics = page.locator('#chapters > section');
     assert.equal(await topics.count(), chapters.length);
-    for (const [i, chapter] of chapters.entries()) {
-      const section = topics.nth(i);
-      assert.equal(
-        await section.getAttribute('aria-labelledby'),
-        await section.locator('h3').getAttribute('id')
-      );
-      const heading = section.getByRole('heading', { name: chapter.title, exact: true });
-      assert.equal(await heading.getByRole('link').getAttribute('href'), chapter.path);
+    for (const chapter of chapters) {
+      const section = page.getByRole('region', { name: chapter.title, exact: true });
+      assert.equal(await section.getByRole('heading', { level: 2 }).innerText(), chapter.title);
+      const entries = visualizationsFor(chapter);
+      assert.equal(await section.getByRole('link').count(), entries.length);
+      for (const { title, href, summary } of entries) {
+        const link = section.getByRole('link', { name: title, exact: true });
+        assert.equal(await link.getAttribute('href'), href);
+        assert.equal(await link.locator('+ p').innerText(), summary);
+        assert.equal((await page.request.get(base + href)).status(), 200, href);
+      }
     }
     assert.doesNotMatch(await page.locator('body').innerText(), /\b(?:chapter|unit)\s+\d/i);
     const paths = chapters.map((chapter) => chapter.path);
-    for (const p of paths) assert.equal((await page.request.get(base + p)).status(), 200);
-    assert.equal(await page.locator('.cards details').count(), 4);
-    await page.locator('.cards summary').last().click();
+    await page.locator('#theorems summary').click();
+    assert.equal(await page.locator('#theorems dt').count(), 4);
+    await page.locator('#theorems summary').click();
     const screenshots = process.env.ATLAS_SCREENSHOTS;
     if (screenshots) {
       fs.mkdirSync(screenshots, { recursive: true });
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: path.join(screenshots, 'hub.png') });
     }
+    for (const { href, title } of chapters.flatMap(visualizationsFor).filter(e => e.href.includes('?view='))) {
+      await page.getByRole('link', { name: title, exact: true }).click();
+      const view = new URL(base + href).searchParams.get('view');
+      assert.equal(await id('topic').inputValue(), view);
+      await page.getByRole('link', { name: 'All visualizations' }).click();
+    }
+    await page.goto(base + 'atlas/covering.html?example=1&view=tree#lab');
+    await id('topic').selectOption('helix');
+    await page.reload();
+    assert.equal(await id('topic').inputValue(), 'helix');
+    assert.equal(new URL(page.url()).searchParams.get('example'), '1');
+    assert.equal(new URL(page.url()).hash, '#lab');
+    await page.goto(base);
+    await page.getByRole('link', { name: 'Pierced Trefoil Cube' }).click();
+    await page.locator('html.ready').waitFor();
+    assert.equal(await page.locator('#canvas-wrap canvas').count(), 1);
+    await id('r-slider').fill('0.46');
+    assert.equal(await get('R-val'), '0.49');
+    await id('chk-torus').uncheck();
+    await id('btn-diag').click();
+    await id('btn-equators').click();
+    assert.match(await get('cycle-info'), /two opposite face centers/);
+    assert(await id('r-slider').isDisabled());
+    assert.equal(await id('btn-equators').getAttribute('aria-pressed'), 'true');
+    await id('btn-trefoil').click();
+    assert(await id('r-slider').isEnabled());
+    assert.match(await get('cycle-info'), /Six face-center visits/);
+    await id('btn-iso').click();
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'cube.png') });
+    await page.setViewportSize({ width: 360, height: 800 });
+    assert.equal(await id('panel-controls').isVisible(), false);
+    await id('toggle-controls').click();
+    await id('btn-equators').click();
+    assert.equal(await id('btn-equators').getAttribute('aria-pressed'), 'true');
+    await id('toggle-controls').click();
+    assert.equal(await id('panel-controls').isVisible(), false);
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'cube-phone.png') });
+    await page.getByRole('link', { name: 'All visualizations' }).click();
+    await page.waitForURL(base + '#chapters');
+    await page.setViewportSize({ width: 1280, height: 850 });
     const go = async (i) => {
       await page.goto(base + paths[i - 1]);
     };
@@ -195,9 +238,14 @@ async function run() {
     await phone.locator('#relax').tap();
     assert.equal(await phone.locator('#amount').inputValue(), '100');
     assert.equal(await phone.locator('#immersion').getAttribute('data-renderer'), 'projection');
+    await phone.goto(base + 'pierced-trefoil-cube.html');
+    await phone.getByText(/3D graphics enabled/).waitFor();
+    assert.equal(await phone.locator('#panel-controls').isVisible(), false);
+    await phone.getByRole('link', { name: 'All visualizations' }).tap();
+    await phone.waitForURL(base + '#chapters');
     assert.deepEqual(errors, []);
     console.log(
-      'Atlas browser passed all chapter routes, four synchronized views, freehand parity, mobile and software fallback.'
+      'Browser checks passed for the directory, direct experiment links, trefoil cube, projective plane, mobile layout and graphics fallbacks.'
     );
   } finally {
     await browser.close();

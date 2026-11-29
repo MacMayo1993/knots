@@ -110,3 +110,37 @@ export const cards = [
     'When does control at each point give control over a whole family?'
   ]
 ];
+
+// Each directory link opens the full lab with its named experiment selected.
+const experiments = {
+  'atlas/compactness.html': [
+    ['sine', 'Topologist’s sine curve', 'Zoom in on the oscillating curve and its vertical limit segment.'],
+    ['cover', 'Open cover game', 'Adjust a family of intervals and check whether a finite selection covers the space.'],
+    ['infinity', 'Stereographic compactification', 'Move a point farther out in the plane and watch its image approach the north pole.']
+  ],
+  'atlas/separation.html': [
+    ['origins', 'Line with two origins', 'Follow a sequence of ordinary points as it approaches two different origins.'],
+    ['height', 'Urysohn heightmap', 'Paint two disjoint closed sets and see a continuous function rise from zero on one to one on the other.']
+  ],
+  'atlas/covering.html': [
+    ['helix', 'Helix path lifter', 'Wind around the circle and follow the lifted point up or down the helix.'],
+    ['tree', 'Cayley tree path lifter', 'Trace a word in two loops and see which edges its lift follows in the tree.']
+  ]
+};
+
+export function visualizationsFor(topic) {
+  if (experiments[topic.path]) {
+    return experiments[topic.path].map(([view, title, summary]) => ({
+      href: topic.path + '?view=' + view, title, summary
+    }));
+  }
+  const entries = [{ href: topic.path, title: topic.lab, summary: topic.summary }];
+  if (topic.path === 'twisted-toroids/index.html') {
+    entries.push(
+      { href: 'pierced-trefoil-cube.html', title: 'Pierced Trefoil Cube', summary: 'Follow a trefoil through the six face centers of a cube. Change the torus radius or look down the cube’s diagonal to see the symmetry.' },
+      { href: topic.path + '?go=braid', title: 'Braid Studio', summary: 'Draw a braid, close its strands into a knot or link, and inspect the resulting Seifert surface.' },
+      { href: 'twisted-toroids/sailor.html', title: 'Sailor’s Knot Book', summary: 'Follow five boating knots through their tying diagrams, or rewind each one to its torus winding.' }
+    );
+  }
+  return entries;
+}
